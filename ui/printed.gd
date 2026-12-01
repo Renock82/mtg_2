@@ -14,9 +14,7 @@ var _sets = {}          # code -> Dictionary(number -> {t, y}) once loaded; "bus
 
 
 func _ready() -> void:
-	var base = ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()
-	if OS.has_feature("template"):
-		base = OS.get_executable_path().get_base_dir().get_base_dir()
+	var base = preload("res://ui/paths.gd").home()
 	dir = base.path_join("cache").path_join("_spellbench").path_join("printed")
 
 

@@ -13,9 +13,7 @@ var _tex = {}
 
 
 func _ready() -> void:
-	base_dir = ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()
-	if OS.has_feature("template"):
-		base_dir = OS.get_executable_path().get_base_dir().get_base_dir()
+	base_dir = preload("res://ui/paths.gd").home()
 	card_back = _load(base_dir.path_join("cardback.png"))
 	if card_back == null:
 		card_back = _load(base_dir.path_join("cardback.jpg"))

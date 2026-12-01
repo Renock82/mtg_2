@@ -291,9 +291,7 @@ func _price_set() -> void:
 func export_csv(reveal: bool) -> String:
 	if code == "":
 		return ""
-	var base = ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()
-	if OS.has_feature("template"):
-		base = OS.get_executable_path().get_base_dir().get_base_dir()
+	var base = preload("res://ui/paths.gd").home()
 	var dir = base.path_join("exports")
 	DirAccess.make_dir_recursive_absolute(dir)
 	var si: Dictionary = app.packs.set_info(code)

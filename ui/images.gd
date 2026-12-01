@@ -19,9 +19,7 @@ const MAX_BUSY := 3
 
 func _ready() -> void:
 	# C:\MTG\mtg_2 -> C:\MTG\cache (where mtg_1 keeps its pictures), else the user folder
-	var base = ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()
-	if OS.has_feature("template"):
-		base = OS.get_executable_path().get_base_dir().get_base_dir()
+	var base = preload("res://ui/paths.gd").home()
 	var try = base.path_join("cache")
 	if DirAccess.dir_exists_absolute(try) or DirAccess.make_dir_recursive_absolute(try) == OK:
 		cache_dir = try
