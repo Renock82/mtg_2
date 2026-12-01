@@ -144,4 +144,169 @@ static func lookup(line: String):
 			return {"spell": [{"op": "damage", "amount": "X", "to": {"ref": "each", "filter": _f(["creature"], {"flying": true}), "players": true}}]}
 		"all creatures able to block enchanted creature do so.":
 			return {"statics": [{"kind": "aura_lure"}]}
+		# ================================================================ staples round
+		"{t}: add one mana of any color that a land an opponent controls could produce.":
+			return {"abilities": [_act("", [{"op": "add_mana", "options": [["W"], ["U"], ["B"], ["R"], ["G"]], "restrict": "opp_lands"}], {"tap": true, "mana": true})]}
+		"{r}: self gets +1/+0 until end of turn. if this ability has been activated four or more times this turn, sacrifice self at the beginning of the next end step.":
+			return {"abilities": [_act("{R}", [{"op": "pump", "p": 1, "t": 0, "kw": [], "what": {"ref": "self"}}, {"op": "whelp"}])]}
+		"you may have self enter as a copy of any creature on the battlefield.":
+			return {"set": {"clone": "Creature"}}
+		"you may have self enter as a copy of any artifact on the battlefield, except it's an enchantment in addition to its other types.":
+			return {"set": {"clone": "Artifact"}}
+		"when self enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with self.\" return enchanted creature card to the battlefield under your control and attach self to it. when self leaves the battlefield, that creature's controller sacrifices it.":
+			return {"set": {"reanimate_untapped": true}}
+		"counter target spell. its controller may draw up to two cards at the beginning of the next turn's upkeep.":
+			return {"spell": [{"op": "counter", "denial": true, "what": {"kind": "spell", "spell_type": "", "target": true}}]}
+		"you draw a card at the beginning of the next turn's upkeep.":
+			return {}      # part of Arcane Denial's counter
+		"each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. players discard cards and sacrifice creatures the same way.":
+			var them = {"ref": "each_opponent"}
+			return {"spell": [
+				{"op": "sac_pick", "who": _you(), "filter": _f(["land"]), "balance": true}, {"op": "sac_pick", "who": them, "filter": _f(["land"]), "balance": true},
+				{"op": "discard", "who": _you(), "amount": 0, "balance": true}, {"op": "discard", "who": them, "amount": 0, "balance": true},
+				{"op": "sac_pick", "who": _you(), "filter": _f(["creature"]), "balance": true}, {"op": "sac_pick", "who": them, "filter": _f(["creature"]), "balance": true}]}
+		"counter target spell with mana value x.":
+			return {"spell": [{"op": "counter", "what": {"kind": "spell", "spell_type": "", "target": true, "mv_x": true}}]}
+		"as long as self is untapped, players can't untap more than one land during their untap steps.":
+			return {"statics": [{"kind": "untap_limit", "type": "land", "n": 1, "if_untapped": true}]}
+		"players can't untap more than one creature during their untap steps.":
+			return {"statics": [{"kind": "untap_limit", "type": "creature", "n": 1}]}
+		"players skip their untap steps.":
+			return {"statics": [{"kind": "skip_untap"}]}
+		"at the beginning of your upkeep, sacrifice a creature other than self. if you can't, self deals 7 damage to you.":
+			return {"abilities": [_trig("your_upkeep", [{"op": "sac_pick", "who": _you(), "filter": _f(["creature"]), "n": 1, "other": true,
+				"else": [{"op": "damage", "amount": 7, "to": _you()}]}])]}
+		"self deals x damage to any target. if it's a creature, it can't be regenerated this turn, and if it would die this turn, exile it instead.":
+			return {"spell": [{"op": "damage", "amount": "X", "to": _any(), "no_regen": true, "exile_if_dies": true}]}
+		"untap all creatures that attacked this turn. after this main phase, there is an additional combat phase followed by an additional main phase.":
+			return {"spell": [{"op": "extra_combat"}]}
+		"{t}: target creature you control with toughness less than self's power gains flying until end of turn. destroy that creature at the beginning of the next end step.":
+			return {"abilities": [_act("", [{"op": "pump", "p": 0, "t": 0, "kw": ["flying"], "what": _tgt(["creature"], {"controller": "you", "tough_lt_src_power": true})},
+				{"op": "delayed", "when": "next_end", "that_target": true, "effects": [{"op": "destroy", "what": {"ref": "that_creature"}}]}], {"tap": true})]}
+		"{x}, {t}: put up to x +1/+0 counters on self. this ability can't cause the total number of +1/+0 counters on self to be greater than seven. activate only during your upkeep.":
+			return {"abilities": [_act("{X}", [{"op": "wind_up", "kind": "+1/+0", "max": 7}], {"tap": true, "needs": ["your_upkeep"]})]}
+		"{x}, {t}: put up to x +1/+0 counters on self. this ability can't cause the total number of +1/+0 counters on self to be greater than four. activate only during your upkeep.":
+			return {"abilities": [_act("{X}", [{"op": "wind_up", "kind": "+1/+0", "max": 4}], {"tap": true, "needs": ["your_upkeep"]})]}
+		"{1}: self becomes a 2/2 assembly-worker artifact creature until end of turn. it's still a land.":
+			return {"abilities": [_act("{1}", [{"op": "animate_self", "p": 2, "t": 2, "sub": "Assembly-Worker", "artifact": true}])]}
+		"as self enters, choose a basic land type.":
+			return {"set": {"choose": "land_type"}}
+		"spend only black mana on x.":
+			return {"set": {"x_colors": ["B"]}}
+		"self deals x damage to any target. you gain life equal to the damage dealt, but not more life than the player's life total before the damage was dealt, the planeswalker's loyalty before the damage was dealt, or the creature's toughness.":
+			return {"spell": [{"op": "damage", "amount": "X", "to": _any(), "drain": true}]}
+		"whenever a player taps a land for mana, that player adds one mana of any type that land produced.":
+			return {"statics": [{"kind": "mana_flare"}]}
+		"you control enchanted artifact.":
+			return {"statics": [{"kind": "control_enchanted"}]}
+		"tap all lands target player controls and that player loses all unspent mana.":
+			return {"spell": [{"op": "tap_all_lands", "who": {"kind": "player", "target": true}}]}
+		"counter target spell. if that spell is countered this way, put it on top of its owner's library instead of into that player's graveyard.":
+			return {"spell": [{"op": "counter", "to": "top", "what": {"kind": "spell", "spell_type": "", "target": true}}]}
+		"counter target spell. if that spell is countered this way, exile it instead of putting it into its owner's graveyard.":
+			return {"spell": [{"op": "counter", "to": "exile", "what": {"kind": "spell", "spell_type": "", "target": true}}]}
+		"at the beginning of the upkeep of enchanted creature's controller, that player may pay {4}. if the player does, untap the creature.":
+			return {"abilities": [_trig("enchanted_upkeep", [{"op": "may_pay", "payer": {"ref": "that_player"}, "cost": {"life": 0, "mana": "{4}"},
+				"then": [{"op": "untap", "what": {"ref": "enchanted"}}]}])]}
+		"enchanted wall can attack as though it didn't have defender.":
+			return {"statics": [{"kind": "aura_attack_defender"}]}
+		"you have no maximum hand size.":
+			return {"statics": [{"kind": "no_max_hand"}]}
+		"if an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard.":
+			return {"statics": [{"kind": "leng"}]}
+		"all forests are 1/1 creatures that are still lands.":
+			return {"statics": [{"kind": "animate_all", "subtype": "Forest", "p": 1, "t": 1}]}
+		"all swamps are 1/1 black creatures that are still lands.":
+			return {"statics": [{"kind": "animate_all", "subtype": "Swamp", "p": 1, "t": 1, "color": "B"}]}
+		"as long as enchanted artifact isn't a creature, it's an artifact creature with power and toughness each equal to its mana value.":
+			return {"statics": [{"kind": "animate_enchanted"}]}
+		"target creature gains trample and gets +x/+0 until end of turn, where x is its power. at the beginning of the next end step, destroy that creature if it attacked this turn.":
+			return {"spell": [{"op": "berserk", "what": _tgt(["creature"])}]}
+		"change the text of target spell or permanent by replacing all instances of one basic land type with another.":
+			return {"spell": [{"op": "text_swap", "words": "land", "what": {"kind": "spell_or_perm", "target": true}}]}
+		"change the text of target spell or permanent by replacing all instances of one color word with another.":
+			return {"spell": [{"op": "text_swap", "words": "color", "what": {"kind": "spell_or_perm", "target": true}}]}
+		"look at the top four cards of your library. put one of them into your hand and the rest on the bottom of your library in any order.":
+			return {"spell": [{"op": "impulse", "n": 4}]}
+		"white spells cost {3} more to cast.":
+			return {"statics": [{"kind": "cost_tax", "what": "spell", "color": "W", "n": 3}]}
+		"activated abilities of white enchantments cost {3} more to activate.":
+			return {"statics": [{"kind": "cost_tax", "what": "ability", "color": "W", "n": 3, "type": "Enchantment"}]}
+		"whenever you're dealt damage, put that many vitality counters on self.":
+			return {"abilities": [_trig("you_dealt", [{"op": "add_counter", "kind": "vitality", "amount": {"that_much": true}, "what": {"ref": "self"}}])]}
+		"at the beginning of your upkeep, you may remove a vitality counter from self. if you do, you gain 1 life.":
+			return {"abilities": [_trig("your_upkeep", [{"op": "remove_counter", "kind": "vitality", "amount": 1, "what": {"ref": "self"}},
+				{"op": "gain_life", "amount": 1, "who": _you()}], true, {"if": {"kind": "has_counter", "counter": "vitality"}})]}
+		"enchanted creature gets +x/+y, where x is half the number of forests you control, rounded down, and y is half the number of forests you control, rounded up.":
+			return {"statics": [{"kind": "aura_wolf"}]}
+		"at the beginning of each end step, put a corpse counter on self for each creature that died this turn.":
+			return {"abilities": [_trig("each_end", [{"op": "add_counter", "kind": "corpse", "amount": {"died_turn": true}, "what": {"ref": "self"}}])]}
+		"you may play any number of lands on each of your turns.":
+			return {"statics": [{"kind": "any_lands"}]}
+		"whenever you play a land, if it wasn't the first land you played this turn, self deals 1 damage to you.":
+			return {"abilities": [_trig("extra_land", [{"op": "damage", "amount": 1, "to": _you()}])]}
+		"self can't be blocked except by walls and/or creatures with flying.":
+			return {"statics": [{"kind": "block_only", "walls": true, "flyers": true}]}
+		"enchanted creature can't be blocked except by walls.":
+			return {"statics": [{"kind": "aura_block_only", "walls": true}]}
+		"{t}, sacrifice self: exile target player's graveyard.":
+			return {"abilities": [_act("", [{"op": "exile_gy", "who": {"kind": "player", "target": true}}], {"tap": true, "sac_self": true})]}
+		"{t}: add {c}. if you control an urza's power-plant and an urza's tower, add {c}{c} instead.":
+			return {"abilities": [_act("", [{"op": "add_mana", "options": [["C"]], "tron": 1}], {"tap": true, "mana": true})]}
+		"{t}: add {c}. if you control an urza's mine and an urza's tower, add {c}{c} instead.":
+			return {"abilities": [_act("", [{"op": "add_mana", "options": [["C"]], "tron": 1}], {"tap": true, "mana": true})]}
+		"{t}: add {c}. if you control an urza's mine and an urza's power-plant, add {c}{c}{c} instead.":
+			return {"abilities": [_act("", [{"op": "add_mana", "options": [["C"]], "tron": 2}], {"tap": true, "mana": true})]}
+		"each player discards their hand, then draws seven cards.":
+			return {"spell": [{"op": "wheel"}]}
+		"each player shuffles the cards from their hand into their library, then draws that many cards.":
+			return {"spell": [{"op": "winds"}]}
+		"target opponent reveals their hand. you choose a card from it. that player discards that card.":
+			return {"spell": [{"op": "coerce", "who": {"kind": "opponent", "target": true}}]}
+		"search your library for an instant or sorcery card, reveal it, then shuffle and put that card on top.":
+			return {"spell": [{"op": "tutor", "filter": {"types": ["instant", "sorcery"]}, "to": "top"}]}
+		"search your library for a card, then shuffle and put that card on top. you lose 2 life.":
+			return {"spell": [{"op": "tutor", "filter": {"types": []}, "to": "top"}, {"op": "lose_life", "amount": 2, "who": _you()}]}
+		"target spell or permanent becomes white.":
+			return {"spell": [{"op": "set_color", "color": "W", "what": {"kind": "spell_or_perm", "target": true}}]}
+		"target spell or permanent becomes blue.":
+			return {"spell": [{"op": "set_color", "color": "U", "what": {"kind": "spell_or_perm", "target": true}}]}
+		"target spell or permanent becomes black.":
+			return {"spell": [{"op": "set_color", "color": "B", "what": {"kind": "spell_or_perm", "target": true}}]}
+		"target spell or permanent becomes red.":
+			return {"spell": [{"op": "set_color", "color": "R", "what": {"kind": "spell_or_perm", "target": true}}]}
+		"target spell or permanent becomes green.":
+			return {"spell": [{"op": "set_color", "color": "G", "what": {"kind": "spell_or_perm", "target": true}}]}
+		"self's power is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 1.":
+			return {"statics": [{"kind": "pt_special", "what": "gy_creatures", "t_plus": 1}]}
+		"self's power and toughness are each equal to the number of cards in your hand.":
+			return {"statics": [{"kind": "pt_special", "what": "hand"}]}
+		"at the beginning of your upkeep, you gain x life, where x is the number of cards in your hand minus 4.":
+			return {"abilities": [_trig("your_upkeep", [{"op": "gain_life", "amount": {"hand_you": 4}, "who": _you()}])]}
+		"prevent all combat damage that would be dealt to and dealt by enchanted creature.":
+			return {"statics": [{"kind": "aura_no_combat_dmg"}]}
+		"destroy target artifact with mana value x. it can't be regenerated. self deals x damage to that artifact's controller.":
+			return {"spell": [{"op": "destroy", "no_regen": true, "mv_x": true, "what": _tgt(["artifact"], {}).merged({"mv_x": true})},
+				{"op": "damage", "amount": "X", "to": {"ref": "target_controller"}}]}
+		"at the beginning of your upkeep, unless you pay {b}{b}{b}, tap self and sacrifice a land of an opponent's choice.":
+			return {"abilities": [_trig("your_upkeep", [{"op": "unless", "payer": _you(), "cost": {"life": 0, "mana": "{B}{B}{B}"},
+				"else": [{"op": "tap", "what": {"ref": "self"}}, {"op": "sac_pick", "who": _you(), "filter": _f(["land"]), "n": 1, "chooser": "opp"}]}])]}
+		"add an amount of {b} equal to the sacrificed creature's mana value.":
+			return {"spell": [{"op": "add_mana_sac", "color": "B"}]}
+		"when enchanted creature dies, self deals damage equal to that creature's toughness to the creature's controller.":
+			return {"abilities": [_trig("enchanted_dies", [{"op": "damage", "amount": {"that_much": true}, "to": {"ref": "that_player"}}])]}
+		"at the beginning of your end step, if self didn't attack this turn, it deals 2 damage to you unless it came under your control this turn.":
+			return {"abilities": [_trig("your_end", [{"op": "damage", "amount": 2, "to": _you()}], false, {"if": {"kind": "didnt_attack"}})]}
+		"at the beginning of each player's upkeep, self deals x damage to that player, where x is the number of untapped lands they controlled at the beginning of this turn.":
+			return {"abilities": [_trig("each_upkeep", [{"op": "damage", "amount": {"untapped_start": true}, "to": {"ref": "that_player"}}])]}
+		"at the beginning of each player's draw step, that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards.":
+			return {"abilities": [_trig("each_draw", [{"op": "puzzle", "who": {"ref": "that_player"}}])]}
+		"when self enters, if enchanted creature has flying, self deals 2 damage to that creature and self gains \"enchanted creature loses flying.\"":
+			return {"abilities": [_trig("enters", [{"op": "earthbind"}])]}
+		"{2}{r}{r}{r}: return self from your graveyard to your hand. activate only during your upkeep.":
+			return {"abilities": [_act("{2}{R}{R}{R}", [{"op": "return_self_hand"}], {"zone": "graveyard", "needs": ["your_upkeep"]})]}
+		"at the beginning of your upkeep, target non-wall creature an opponent controls gains forestwalk until your next upkeep.":
+			return {"abilities": [_trig("your_upkeep", [{"op": "kw_until", "kw": "forestwalk", "what": _tgt(["creature"], {"not_types": ["wall"], "controller": "opp"})}])]}
+		"return all artifacts target player owns to their hand.":
+			return {"spell": [{"op": "bounce_owned", "type": "Artifact", "who": {"kind": "player", "target": true}}]}
 	return null

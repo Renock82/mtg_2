@@ -355,6 +355,9 @@ static func _candidates(g, p: int) -> Array:
 					continue
 			for tg in _target_sets(g, p, id, specs):
 				var m = {"t": "cast", "id": id, "targets": tg, "mode": mode, "x": x}
+				for k in specs.size():
+					if specs[k].get("mv_x", false) and tg[k] is Dictionary and tg[k].kind == "obj":
+						m.x = int(g.card_of(tg[k].id).get("mv", 0))     # Spell Blast, Detonate
 				if g.cast_problem(p, id, m) == "":
 					out.append(m)
 	for id in pl.battlefield + pl.graveyard:

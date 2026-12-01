@@ -560,6 +560,15 @@ func _castable(id: String) -> bool:
 		if not ok:
 			continue
 		var x = 1 if String(g.card_of(id).cost).contains("{X}") else 0
+		for k in specs.size():
+			if specs[k].get("mv_x", false):
+				# Spell Blast, Detonate: castable if any target's mana value can be paid as X
+				for t in g.legal_targets(specs[k], ME, id):
+					var tg2 = tg.duplicate()
+					tg2[k] = t
+					if t.kind == "obj" and g.cast_problem(ME, id, {"t": "cast", "id": id, "targets": tg2, "mode": mode, "x": int(g.card_of(t.id).get("mv", 0))}) == "":
+						return true
+				return false
 		if g.cast_problem(ME, id, {"t": "cast", "id": id, "targets": tg, "mode": mode, "x": x}) == "":
 			return true
 	return false
@@ -891,12 +900,11 @@ func _begin_cast(id: String) -> void:
 		_source_for_arrow = id
 		_next_target()
 	var after_mode = func(mode: int):
+		if g.spell_target_specs(id, mode).any(func(sp): return sp.get("mv_x", false)):
+			go.call(mode, -1)      # X is the target's mana value, filled in once it's chosen
+			return
 		if cost.contains("{X}"):
-			var mx = 0
-			for xv in range(20, 0, -1):
-				if g.can_pay(ME, cost, xv):
-					mx = xv
-					break
+			var mx = g.max_x(ME, id)
 			if mx == 0:
 				_say("Not enough mana for X of at least 1.")
 				return
@@ -942,6 +950,11 @@ func _next_target() -> void:
 	if _specs.is_empty():
 		_mode = ""
 		var m = _pending_move
+		if int(m.get("x", 0)) == -1:
+			m.x = 0
+			for t in m.targets:
+				if t.kind == "obj":
+					m.x = int(g.card_of(t.id).get("mv", 0))
 		_pending_move = {}
 		_source_for_arrow = ""
 		_do(m, ME)

@@ -9,7 +9,7 @@ const NUMBERS := {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "f
 const COLOR_WORDS := {"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"}
 const TYPE_WORDS := ["creature", "artifact", "enchantment", "land", "permanent", "spell", "player", "opponent"]
 const SIMPLE_KEYWORDS := ["flying", "first strike", "double strike", "trample", "vigilance", "reach",
-	"haste", "defender", "deathtouch", "lifelink", "shroud", "hexproof", "indestructible"]
+	"haste", "defender", "deathtouch", "lifelink", "shroud", "hexproof", "indestructible", "fear"]
 
 static var _re_cache := {}
 static var _ctypes := {}     # creature types (kobold, merfolk, zombie …), from data/creature_types.json
@@ -353,7 +353,7 @@ static func _try_activated(line: String):
 	if idx <= 0:
 		return null
 	var cost_text = line.substr(0, idx)
-	if not (cost_text.contains("{") or cost_text.begins_with("sacrifice") or cost_text.begins_with("pay ") or cost_text.begins_with("remove ") or cost_text.begins_with("discard ")):
+	if not (cost_text.contains("{") or cost_text.begins_with("sacrifice") or cost_text.begins_with("pay ") or cost_text.begins_with("remove ") or cost_text.begins_with("discard ") or cost_text.begins_with("put ")):
 		return null
 	var cost = parse_cost(cost_text)
 	if cost == null:
@@ -371,6 +371,13 @@ static func _try_activated(line: String):
 			ab.limit = 3
 		elif sen == "activate only as a sorcery":
 			ab.sorcery = true
+		elif sen == "activate only during your turn":
+			ab["needs"] = ab.get("needs", []) + ["your_turn"]
+		elif sen == "activate only during your turn and only once each turn":
+			ab["needs"] = ab.get("needs", []) + ["your_turn"]
+			ab.limit = 1
+		elif sen == "activate only during your upkeep":
+			ab["needs"] = ab.get("needs", []) + ["your_upkeep"]
 		else:
 			effect_sentences.append(sen)
 	var eff = _effects_from_sentences(effect_sentences)
@@ -397,6 +404,8 @@ static func parse_cost(text: String):
 			cost["remove"] = {"kind": rm.get_string(2), "n": number(rm.get_string(1))}
 		elif _m("^discard (a|one) cards?$", p):
 			cost["discard"] = 1
+		elif _m("^put an? ([+-]\\d+/[+-]\\d+) counter on self$", p):
+			cost["put"] = _m("^put an? ([+-]\\d+/[+-]\\d+) counter on self$", p).get_string(1)
 		elif _m("^pay (\\d+) life$", p):
 			cost.life = int(_m("^pay (\\d+) life$", p).get_string(1))
 		elif _m("^(\\{[0-9wubrgcx]+\\})+$", p):
@@ -435,6 +444,30 @@ const TRIGGERS := [
 	["^whenever self becomes blocked, (.+)$", "becomes_blocked"],
 	["^whenever self deals combat damage to a player, (.+)$", "combat_damage_player"],
 	["^whenever self deals combat damage to an opponent, (.+)$", "combat_damage_player"],
+	["^at the beginning of each player's draw step, (.+)$", "each_draw"],
+	["^whenever self becomes tapped, (.+)$", "tapped"],
+	["^whenever enchanted land becomes tapped, (.+)$", "enchanted_tapped"],
+	["^whenever self is dealt damage, (.+)$", "dealt_damage"],
+	["^whenever enchanted creature deals damage, (.+)$", "enchanted_dmg"],
+	["^when enchanted creature dies, (.+)$", "enchanted_dies"],
+	["^at end of combat, (.+)$", "end_combat"],
+	["^whenever a creature dealt damage by self this turn dies, (.+)$", "damaged_dies"],
+	["^whenever a creature dies, (.+)$", "creature_dies"],
+	["^whenever a land is put into a graveyard from the battlefield, (.+)$", "land_dies"],
+	["^whenever a land enters, (.+)$", "land_enters"],
+	["^whenever a player taps a land for mana, (.+)$", "land_mana"],
+	["^whenever an opponent draws a card, (.+)$", "opp_draws"],
+	["^whenever you're dealt damage, (.+)$", "you_dealt"],
+]
+
+# Intervening "if" clauses at the start of a trigger's body.
+const TRIGGER_IFS := [
+	["^if self is tapped, ", {"kind": "tapped"}],
+	["^if self is untapped, ", {"kind": "untapped"}],
+	["^if no creatures are on the battlefield, ", {"kind": "no_creatures"}],
+	["^if an opponent controls more lands than you, ", {"kind": "opp_more_lands"}],
+	["^if self attacked or blocked this combat, ", {"kind": "attacked_or_blocked"}],
+	["^if self dealt damage to an opponent this turn, ", {"kind": "dealt_opp"}],
 ]
 
 static func _try_triggered(line: String):
@@ -460,13 +493,36 @@ static func _try_triggered(line: String):
 		if f == null or eff1 == null:
 			return null
 		return {"kind": "triggered", "event": "block_pair", "filter": f, "optional": eff1[0], "effects": eff1[1]}
+	# "whenever a forest an opponent controls becomes tapped, …" (Lifetap)
+	var lm = _m("^whenever an? (.+?) becomes tapped, (.+)$", line)
+	if lm and not lm.get_string(1).begins_with("self") and not lm.get_string(1).begins_with("enchanted"):
+		var lf = filter_phrase(lm.get_string(1))
+		var eff2 = _trigger_body(lm.get_string(2))
+		if lf == null or eff2 == null:
+			return null
+		return {"kind": "triggered", "event": "land_tapped", "filter": lf, "optional": eff2[0], "effects": eff2[1]}
 	for t in TRIGGERS:
 		var m = _m(t[0], line)
 		if m:
-			var eff = _trigger_body(m.get_string(1))
+			var body = m.get_string(1)
+			var cond = null
+			for ti in TRIGGER_IFS:
+				var im = _m(ti[0], body)
+				if im:
+					cond = ti[1]
+					body = body.substr(im.get_end())
+					break
+			var cm2 = _m("^if there are no (\\S+) counters on self, ", body)
+			if cm2:
+				cond = {"kind": "no_counter", "counter": cm2.get_string(1)}
+				body = body.substr(cm2.get_end())
+			var eff = _trigger_body(body)
 			if eff == null:
 				return null
-			return {"kind": "triggered", "event": t[1], "optional": eff[0], "effects": eff[1]}
+			var tr = {"kind": "triggered", "event": t[1], "optional": eff[0], "effects": eff[1]}
+			if cond != null:
+				tr["if"] = cond
+			return tr
 	return null
 
 
@@ -531,6 +587,23 @@ static func _try_static(line: String):
 	m = _m("^creatures with (flying|.+walk) don't untap during their controllers' untap steps$", l)
 	if m:
 		return {"kind": "no_untap_kw", "kw": m.get_string(1)}
+	# "creatures with power 3 or greater don't untap …" (Meekstone), "blue creatures don't untap …"
+	m = _m("^(.+?) don't untap during their controllers' untap steps$", l)
+	if m and _blocker_filter(m.get_string(1)) != null:
+		return {"kind": "no_untap_filter", "filter": _blocker_filter(m.get_string(1))}
+	# land types: "nonbasic lands are mountains" (Blood Moon), "all mountains are plains" (Conversion),
+	# "enchanted land is a swamp" (Evil Presence), "enchanted land is the chosen type"
+	m = _m("^(?:all )?(nonbasic lands|plains|islands|swamps|mountains|forests) are (plains|islands|swamps|mountains|forests)$", l)
+	if m:
+		var to = _land_type_word(m.get_string(2))
+		if m.get_string(1) == "nonbasic lands":
+			return {"kind": "land_type_all", "nonbasic": true, "to": to}
+		return {"kind": "land_type_all", "from": _land_type_word(m.get_string(1)), "to": to}
+	m = _m("^enchanted land is an? (plains|island|swamp|mountain|forest)$", l)
+	if m:
+		return {"kind": "land_type_enchanted", "to": _land_type_word(m.get_string(1))}
+	if l == "enchanted land is the chosen type":
+		return {"kind": "land_type_enchanted"}
 	if l == "enchanted creature can attack as though it had haste":
 		return {"kind": "aura_pump", "p": 0, "t": 0, "kw": ["haste"]}
 	m = _m("^creatures with (plains|island|swamp|mountain|forest)walk can be blocked as though they didn't have \\1walk$", l)
@@ -649,7 +722,7 @@ static func _effects_from_sentences(sentences: Array):
 			i += 1
 			continue
 		# modifiers that change the previous effect
-		if sen in ["it can't be regenerated", "they can't be regenerated"] and out.size() > 0 and out[-1].op in ["destroy", "damage"]:
+		if sen in ["it can't be regenerated", "they can't be regenerated", "that creature can't be regenerated"] and out.size() > 0 and out[-1].op in ["destroy", "damage"]:
 			out[-1]["no_regen"] = true
 			continue
 		var eff = parse_sentence(sen)
@@ -738,6 +811,35 @@ static func parse_sentence(sen: String):
 	m = _m("^(?:you may )?tap or untap (target .+)$", sen)
 	if m and objects(m.get_string(1)) != null:
 		return [{"op": "tap_or_untap", "what": objects(m.get_string(1))}]
+	# "look at target player's hand" (Glasses of Urza)
+	m = _m("^look at (target player|target opponent)'s hand$", sen)
+	if m:
+		return [{"op": "look_hand", "who": players(m.get_string(1))}]
+	# looting: "draw a card, then discard a card"
+	m = _m("^draw (a|one|two|three) cards?, then discard (a|one|two|three) cards?$", sen)
+	if m:
+		return [{"op": "draw", "amount": number(m.get_string(1)), "who": {"ref": "you"}}, {"op": "discard", "amount": number(m.get_string(2)), "who": {"ref": "you"}}]
+	# "target player discards x cards at random", "that player discards their hand"
+	m = _m("^(.+?) discards? (a|an|one|two|three|x|\\d+) cards? at random$", sen)
+	if m and players(m.get_string(1)) != null:
+		return [{"op": "discard", "amount": number(m.get_string(2)), "who": players(m.get_string(1)), "random": true}]
+	m = _m("^(.+?) discards? (?:their|his or her) hand$", sen)
+	if m and players(m.get_string(1)) != null:
+		return [{"op": "discard", "amount": 0, "all": true, "who": players(m.get_string(1))}]
+	# "that player draws an additional card" (Howling Mine)
+	m = _m("^(.+?) draws? an additional card$", sen)
+	if m and players(m.get_string(1)) != null:
+		return [{"op": "draw", "amount": 1, "who": players(m.get_string(1))}]
+	# "self deals damage to target creature equal to the number of mountains you control"
+	m = _m("^(?:self|it) deals damage to (.+?) equal to the number of (.+?) (you|they) control$", sen)
+	if m and objects(m.get_string(1)) != null and filter_phrase(m.get_string(2)) != null:
+		return [{"op": "damage", "amount": {"count": filter_phrase(m.get_string(2)), "who": "you" if m.get_string(3) == "you" else "that_player"}, "to": objects(m.get_string(1))}]
+	# "self deals 8 damage to you unless you pay {g}{g}{g}{g}" (Force of Nature)
+	m = _m("^(.+) unless you pay ((?:\\{[0-9wubrgcx]+\\})+)$", sen)
+	if m and not m.get_string(1).begins_with("sacrifice") and not m.get_string(1).begins_with("destroy"):
+		var then_e = parse_sentence(m.get_string(1))
+		if then_e != null and target_free(then_e):
+			return [{"op": "unless", "cost": {"mana": m.get_string(2).to_upper(), "life": 0}, "payer": {"ref": "you"}, "else": then_e}]
 	# Fog
 	if sen == "prevent all combat damage that would be dealt this turn":
 		return [{"op": "fog"}]
@@ -750,13 +852,17 @@ static func parse_sentence(sen: String):
 		return [{"op": "tutor", "filter": f, "to": {"onto the battlefield tapped": "battlefield_tapped", "onto the battlefield": "battlefield", "into your hand": "hand"}[m.get_string(2)]}]
 	if sen == "search your library for a card, put that card into your hand, then shuffle":
 		return [{"op": "tutor", "filter": {"types": []}, "to": "hand"}]
+	# Land Tax: "search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle"
+	m = _m("^search your library for up to (\\w+) (.+?) cards, reveal them, put them into your hand, then shuffle$", sen)
+	if m and number(m.get_string(1)) is int and _card_filter(m.get_string(2)) != null:
+		return [{"op": "tutor", "filter": _card_filter(m.get_string(2)), "to": "hand", "n": number(m.get_string(1))}]
 	# graveyard to hand
 	m = _m("^return (?:target|a) (.*?)card from your graveyard to your hand$", sen)
 	if m:
 		var f = {"types": []} if m.get_string(1).strip_edges() == "" else _card_filter(m.get_string(1).strip_edges())
 		return null if f == null else [{"op": "raise", "filter": f}]
 	# tokens: "create a 1/1 green saproling creature token" (… "with flying")
-	m = _m("^create (a|an|one|two|three|four|x) (\\d+)/(\\d+) ((?:(?:white|blue|black|red|green|colorless) (?:and )?)+)(.+?) (?:artifact )?creature tokens?(?: with (.+))?$", sen)
+	m = _m("^create (a|an|one|two|three|four|x) (\\d+)/(\\d+) ((?:(?:white|blue|black|red|green|colorless) (?:and )?)+)(.+?) (?:artifact )?creature tokens?(?: with (.+?))?(?: named \\w+)?$", sen)
 	if m:
 		var cols = []
 		for w in m.get_string(4).split(" ", false):
@@ -965,6 +1071,7 @@ static func players(s: String):
 		"that player": return {"ref": "that_player"}
 		"defending player": return {"ref": "defending"}
 		"enchanted creature's controller": return {"ref": "enchanted_controller"}
+		"that land's controller": return {"ref": "that_player"}
 	return null
 
 
@@ -988,6 +1095,9 @@ static func objects(s: String):
 		return pl
 	if s == "each creature and each player":
 		return {"ref": "each", "filter": {"types": ["creature"]}, "players": true}
+	var ep = _m("^each (.+) and each player$", s)
+	if ep and filter_phrase(ep.get_string(1)) != null:
+		return {"ref": "each", "filter": filter_phrase(ep.get_string(1)), "players": true}
 	var m = _m("^(each|all) (other )?(.+)$", s)
 	if m:
 		var f = filter_phrase(m.get_string(3))
@@ -1077,7 +1187,7 @@ static func filter_phrase(s: String):
 	if m:
 		s = m.get_string(3)
 		f["pt_exact"] = [int(m.get_string(1)), int(m.get_string(2))]
-	var words = s.replace(", or ", " | ").replace(", ", " ").replace(" or ", " | ").split(" ")
+	var words = s.replace(", and ", " | ").replace(" and/or ", " | ").replace(", or ", " | ").replace(", ", " ").replace(" or ", " | ").split(" ")
 	var i = 0
 	var types = []
 	while i < words.size():
@@ -1118,3 +1228,18 @@ static func filter_phrase(s: String):
 		return null
 	f.types = types
 	return f
+
+
+# No target anywhere in these effects (a payment's "else" can't ask for one).
+static func target_free(effects: Array) -> bool:
+	for e in effects:
+		for key in ["to", "what", "who"]:
+			if e.has(key) and e[key] is Dictionary and e[key].get("target", false):
+				return false
+	return true
+
+
+# "mountains" / "swamp" -> "Mountain" / "Swamp"
+static func _land_type_word(w: String) -> String:
+	var b = w if w == "plains" else w.trim_suffix("s")
+	return b.capitalize()

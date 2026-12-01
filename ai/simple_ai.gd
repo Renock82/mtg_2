@@ -54,6 +54,8 @@ static func _respond(g, p: int):
 		var ab: Dictionary = g.abil_of(id)
 		if ab.spell.size() == 1 and ab.spell[0].op == "counter" and g.is_fast(id):
 			var m = {"t": "cast", "id": id, "targets": [{"kind": "obj", "id": top.id}]}
+			if ab.spell[0].what.get("mv_x", false):
+				m["x"] = int(g.card_of(top.id).get("mv", 0))     # Spell Blast
 			if g.cast_problem(p, id, m) == "":
 				return m
 	return null
@@ -88,6 +90,11 @@ static func _main_phase(g, p: int):
 			x = g.max_x(p, id)
 			if x < 1:
 				continue
+		for k in specs.size():
+			if specs[k].get("mv_x", false) and tg[k] is Dictionary and tg[k].kind == "obj":
+				x = int(g.card_of(tg[k].id).get("mv", 0))     # Detonate: X is the target's mana value
+		if ab.spell.any(func(e): return e.get("balance", false)) and not _balance_helps(g, p):
+			continue
 		var m = {"t": "cast", "id": id, "targets": tg, "mode": mode, "x": x}
 		if g.cast_problem(p, id, m) == "":
 			return m
@@ -123,6 +130,14 @@ static func _main_phase(g, p: int):
 	return null
 
 
+# Balance is worth it when the opponent has more lands, creatures and cards than we do.
+static func _balance_helps(g, p: int) -> bool:
+	var count = func(q):
+		var bf: Array = g.s.players[q].battlefield
+		return bf.filter(func(x): return g.is_type(x, "Land")).size() + bf.filter(func(x): return g.is_creature(x)).size() * 2 + g.s.players[q].hand.size()
+	return count.call(g.opp(p)) > count.call(p) + 2
+
+
 static func _max_x(g, p: int, cost: String) -> int:
 	for x in range(10, 0, -1):
 		if g.can_pay(p, cost, x):
@@ -136,7 +151,11 @@ static func _pick_targets(g, p: int, src: String, specs: Array, effects: Array, 
 	var aura_good = true
 	if ab.has("enchant") and ab.enchant != null:
 		for st in ab.statics:
-			if st.kind in ["aura_pacify", "aura_cant_attack", "aura_cant_block", "aura_no_untap"] or (st.kind == "aura_pump" and st.p < 0):
+			if st.kind in ["aura_pacify", "aura_cant_attack", "aura_cant_block", "aura_no_untap", "control_enchanted", "land_type_enchanted", "aura_no_combat_dmg"] or (st.kind == "aura_pump" and st.p < 0):
+				aura_good = false
+		# auras whose triggers hurt what they enchant (Earthbind, Creature Bond, Psychic Venom)
+		for a2 in ab.abilities:
+			if a2.kind == "triggered" and (a2.event in ["enchanted_tapped", "enchanted_dies"] or a2.effects.any(func(e): return e.op == "earthbind")):
 				aura_good = false
 	var harmful_specs = []
 	for e in effects:
@@ -395,6 +414,37 @@ static func _answer(g, p: int) -> Dictionary:
 						best_v = v
 						best_n = nm
 				return {"t": "answer", "choice": best_n}
+			if q.get("set", "") == "land_type":
+				# on the opponent's land: a type whose colour they don't play; on ours: the colour our hand needs
+				var land: String = g.obj(q.id).attached if g.s.objects.has(q.id) else ""
+				var theirs = land != "" and g.obj(land).ctl != p
+				var who: int = g.opp(p) if theirs else p
+				var cnt = {"W": 0, "U": 0, "B": 0, "R": 0, "G": 0}
+				for id in g.s.players[who].hand + g.s.players[who].battlefield:
+					for c in g.card_of(id).colors:
+						if cnt.has(c):
+							cnt[c] += 1
+				var col_of = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
+				var best_t = q.options[0]
+				for t in q.options:
+					var better = cnt[col_of[t]] < cnt[col_of[best_t]] if theirs else cnt[col_of[t]] > cnt[col_of[best_t]]
+					if better:
+						best_t = t
+				return {"t": "answer", "choice": best_t}
+			if q.get("set", "") == "swap":
+				# our permanent: turn its words toward the opponent's main colour; theirs: away from it
+				var mine2 = g.s.objects.has(q.id) and g.obj(q.id).ctl == p
+				var opp_cols2 = {}
+				for id in g.s.players[g.opp(p)].battlefield + g.s.players[g.opp(p)].graveyard:
+					for c in g.card_of(id).colors:
+						opp_cols2[g.COLOR_NAME[c]] = int(opp_cols2.get(g.COLOR_NAME[c], 0)) + 1
+				var pick2 = q.options[0]
+				for o in q.options:
+					var to_n = int(opp_cols2.get(o.split(">")[1], 0))
+					var cur_n = int(opp_cols2.get(pick2.split(">")[1], 0))
+					if (mine2 and to_n > cur_n) or (not mine2 and to_n < cur_n):
+						pick2 = o
+				return {"t": "answer", "choice": pick2}
 			if q.get("set", "") == "recolor":
 				# turn the enchantment against the opponent's main colour
 				var opp_cols = {}

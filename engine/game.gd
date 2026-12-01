@@ -17,16 +17,34 @@ const OPS = ["damage", "destroy", "draw", "gain_life", "lose_life", "pump", "cou
 	"counter_unless", "add_counter", "remove_counter", "poison", "fog", "tutor", "raise", "token", "flag",
 	"sacrifice_self", "to_library", "phase_out", "tap_or_untap", "mill", "shield", "shield_gain", "kw_choice",
 	"plow", "boon", "boon_counters", "link_sac", "recolor_text", "hand_to_top", "arrange_top", "look_hand", "return_self",
-	"sac_pick", "necro", "consult", "pox_life", "marton", "fight1", "tap_all_lands", "counter_id"]
+	"sac_pick", "necro", "consult", "pox_life", "marton", "fight1", "tap_all_lands", "counter_id",
+	# staples round
+	"wheel", "winds", "coerce", "impulse", "exile_gy", "bounce_owned", "balance", "set_color", "text_swap", "whelp",
+	"wind_up", "berserk", "extra_combat", "earthbind", "add_mana_sac", "kw_until", "puzzle", "return_self_hand",
+	"animate_self"]
 const STATICS = ["anthem", "aura_pump", "aura_pacify", "aura_cant_attack", "aura_cant_block", "aura_no_untap",
 	"cant_block", "unblockable", "no_untap", "cant_attack", "cond", "no_untap_kw", "cant_be_blocked_by", "cant_block_power",
 	"attack_needs_land", "sac_no_land", "must_attack", "no_untap_counter", "aura_prevent_chosen", "max_hand", "pt_count",
 	"walk_off", "no_aura_target", "attack_unless_no_big", "life_floor", "pump_per_aura", "pump_if_opp_color",
-	"control_enchanted", "bound", "skip_draw", "discard_exile", "aura_extra_mana", "aura_lure"]
+	"control_enchanted", "bound", "skip_draw", "discard_exile", "aura_extra_mana", "aura_lure",
+	# staples round
+	"no_untap_filter", "untap_limit", "skip_untap", "block_only", "aura_block_only", "aura_attack_defender",
+	"aura_no_combat_dmg", "pt_special", "aura_wolf", "cost_tax", "any_lands", "no_max_hand", "leng",
+	"land_type_all", "land_type_enchanted", "animate_all", "animate_enchanted", "mana_flare", "nop"]
 const EVENTS = ["enters", "dies", "leaves", "your_upkeep", "each_upkeep", "opp_upkeep", "enchanted_upkeep",
 	"your_draw", "your_end", "each_end", "attacks_or_blocks", "attacks", "blocks", "becomes_blocked",
 	"blocks_or_blocked", "block_pair", "unblocked", "combat_damage_player", "dmg_player", "dmg_any", "cast",
-	"chosen_upkeep", "targeted", "blocks_flyer"]
+	"chosen_upkeep", "targeted", "blocks_flyer",
+	# staples round
+	"each_draw", "tapped", "enchanted_tapped", "land_tapped", "land_mana", "dealt_damage", "enchanted_dmg",
+	"enchanted_dies", "end_combat", "damaged_dies", "creature_dies", "land_dies", "land_enters", "opp_draws",
+	"extra_land", "you_dealt"]
+# statics that change what other permanents are (land types, animation): tracked in s.fx so the
+# common lookups (type_line, power) only look for them while one is on the battlefield
+const FX_LAND = ["land_type_all", "land_type_enchanted"]
+const FX_ANIM = ["animate_all", "animate_enchanted"]
+const BASIC_TYPES = ["Plains", "Island", "Swamp", "Mountain", "Forest"]
+const _NO_ABILITIES = {"keywords": [], "abilities": [], "spell": [], "statics": [], "modes": [], "complete": true, "unparsed": [], "etb_tapped": false, "etb_counters": 0}
 const DELAYS = ["next_upkeep", "end_combat", "next_end"]
 const COLOR_WORDS = ["white", "blue", "black", "red", "green"]
 const COLOR_NAME = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green"}
@@ -188,21 +206,108 @@ func _card_data(name: String) -> Dictionary:
 
 func abil_of(id: String) -> Dictionary:
 	var o: Dictionary = s.objects[id]
+	if int(s.get("fx_land", 0)) > 0 and o.zone == "battlefield" and _land_type_override(id) != "":
+		return _NO_ABILITIES       # Blood Moon, Evil Presence …: a land with a new basic type loses its other abilities
 	if o.has("swap"):
 		return _parsed_swapped(o.card, o.swap)
 	return parsed(o.card)
 
 
-# A card whose text had one colour word replaced by another, and which gained cumulative upkeep {1}.
+# A card whose text had one word replaced by another (Sleight of Mind, Magical Hack, Balduvian Shaman);
+# Balduvian Shaman's change also gives it cumulative upkeep {1}.
 func _parsed_swapped(card_name: String, sw: Dictionary) -> Dictionary:
-	var key = "%s|%s>%s" % [card_name, sw.from, sw.to]
+	var cu: bool = sw.get("cu", true)
+	var key = "%s|%s>%s|%s" % [card_name, sw.from, sw.to, cu]
 	if not _parsed.has(key):
 		var c: Dictionary = _card_data(card_name).duplicate()
 		var t = String(c.text)
 		t = t.replace(sw.from, sw.to).replace(String(sw.from).capitalize(), String(sw.to).capitalize())
-		c.text = "Cumulative upkeep {1}\n" + t
+		c.text = ("Cumulative upkeep {1}\n" + t) if cu else t
 		_parsed[key] = Parser.parse(c)
 	return _parsed[key]
+
+
+# The basic land type a land has been given (Blood Moon, Conversion, Evil Presence, Phantasmal Terrain), or "".
+func _land_type_override(id: String) -> String:
+	var o: Dictionary = s.objects[id]
+	var base: String = String(_card_data(o.card).type)
+	if not base.contains("Land"):
+		return ""
+	var cur = ""
+	for t in BASIC_TYPES:
+		if base.contains(t):
+			cur = t
+	var out = ""
+	for src in battlefield():
+		for st in parsed(s.objects[src].card).statics:
+			if st.kind == "land_type_all":
+				var hit = false
+				if st.get("nonbasic", false):
+					hit = not base.contains("Basic")
+				elif st.has("from"):
+					hit = cur == st.from
+				if hit:
+					cur = st.to
+					out = cur
+	for src in battlefield():
+		if s.objects[src].attached == id:
+			for st in parsed(s.objects[src].card).statics:
+				if st.kind == "land_type_enchanted":
+					var to = String(st.get("to", s.objects[src].get("chosen_land", "")))
+					if to != "":
+						out = to
+	return out
+
+
+# A creature made out of a non-creature (Mishra's Factory, Living Lands, Animate Artifact): {p, t, sub, extra, color} or {}.
+func _anim(id: String) -> Dictionary:
+	var o: Dictionary = s.objects[id]
+	if o.temp.has("anim"):
+		return o.temp.anim
+	if int(s.get("fx_anim", 0)) == 0 or o.zone != "battlefield":
+		return {}
+	var base: String = String(_card_data(o.card).type)
+	for src in battlefield():
+		for st in parsed(s.objects[src].card).statics:
+			if st.kind == "animate_all" and base.contains(String(st.subtype)):
+				return {"p": st.p, "t": st.t, "color": st.get("color", "")}
+			if st.kind == "animate_enchanted" and s.objects[src].attached == id and not base.contains("Creature"):
+				var mv = int(_card_data(o.card).get("mv", 0))
+				return {"p": mv, "t": mv}
+	return {}
+
+
+# Recount the battlefield's land-type and animation effects (called when something enters or leaves it).
+func _recount_fx() -> void:
+	var nl = 0
+	var na = 0
+	var nf = 0
+	var watch = {}      # trigger events something on the battlefield listens for
+	for src in battlefield():
+		var o = s.objects[src]
+		var pr = parsed(o.card)
+		for st in pr.statics:
+			if st.kind in FX_LAND:
+				nl += 1
+			elif st.kind in FX_ANIM:
+				na += 1
+			elif st.kind == "mana_flare":
+				nf += 1
+		for ab in pr.abilities:
+			if ab.kind == "triggered":
+				watch[ab.event] = true
+		if o.has("swap"):
+			for ab in abil_of(src).abilities:
+				if ab.kind == "triggered":
+					watch[ab.event] = true
+	s["fx_land"] = nl
+	s["fx_anim"] = na
+	s["fx_flare"] = nf
+	s["watch"] = watch
+
+
+func _watched(event: String) -> bool:
+	return s.get("watch", {}).has(event)
 
 
 func parsed(card_name: String) -> Dictionary:
@@ -220,7 +325,28 @@ func opp(p: int) -> int:
 
 
 func type_line(id: String) -> String:
-	return String(card_of(id).type)
+	var t = String(card_of(id).type)
+	var o: Dictionary = s.objects[id]
+	if int(s.get("fx_land", 0)) > 0 and o.zone == "battlefield":
+		var lt = _land_type_override(id)
+		if lt != "":
+			var sup = []
+			for w in ["Legendary", "Basic", "Snow"]:
+				if t.contains(w):
+					sup.append(w)
+			t = " ".join(sup + ["Land — " + lt]).strip_edges()
+	if o.temp.has("anim") or int(s.get("fx_anim", 0)) > 0:
+		var an = _anim(id)
+		if not an.is_empty() and not t.contains("Creature"):
+			var head = t.get_slice(" — ", 0)
+			var subs = t.get_slice(" — ", 1) if t.contains(" — ") else ""
+			if an.get("artifact", false) and not head.contains("Artifact"):
+				head = "Artifact " + head
+			head += " Creature"
+			if String(an.get("sub", "")) != "":
+				subs = (subs + " " + String(an.sub)).strip_edges()
+			t = head + (" — " + subs if subs != "" else "")
+	return t
 
 
 func is_type(id: String, t: String) -> bool:
@@ -236,6 +362,13 @@ func is_land_card(name: String) -> bool:
 
 
 func colors(id: String) -> Array:
+	var o: Dictionary = s.objects[id]
+	if o.has("color_set"):
+		return o.color_set           # the Laces
+	if int(s.get("fx_anim", 0)) > 0:
+		var an = _anim(id)
+		if String(an.get("color", "")) != "":
+			return [an.color]          # Kormus Bell: black swamps
 	return card_of(id).colors
 
 
@@ -251,15 +384,39 @@ func _int(v) -> int:
 func power(id: String) -> int:
 	var o = obj(id)
 	var c = card_of(id)
-	var p: int = _int(c.power) + int(o.ctr.get("+1/+1", 0)) - int(o.ctr.get("-1/-1", 0)) + int(o.temp.p)
+	var base: int = _int(c.power)
+	if o.temp.has("anim") or int(s.get("fx_anim", 0)) > 0:
+		var an = _anim(id)
+		if not an.is_empty() and not String(c.type).contains("Creature"):
+			base = int(an.p)
+	var p: int = base + _counter_pt(o).x + int(o.temp.p)
 	return p + _static_pt(id).x
 
 
 func toughness(id: String) -> int:
 	var o = obj(id)
 	var c = card_of(id)
-	var t: int = _int(c.toughness) + int(o.ctr.get("+1/+1", 0)) - int(o.ctr.get("-1/-1", 0)) + int(o.ctr.get("+0/+1", 0)) + int(o.temp.t)
+	var base: int = _int(c.toughness)
+	if o.temp.has("anim") or int(s.get("fx_anim", 0)) > 0:
+		var an = _anim(id)
+		if not an.is_empty() and not String(c.type).contains("Creature"):
+			base = int(an.t)
+	var t: int = base + _counter_pt(o).y + int(o.temp.t)
 	return t + _static_pt(id).y
+
+
+# What +1/+1, -1/-1, +1/+0, +0/+1, -0/-1 … counters add up to.
+func _counter_pt(o: Dictionary) -> Vector2i:
+	var v = Vector2i.ZERO
+	for k in o.ctr:
+		var ks = String(k)
+		if ks.contains("/") and (ks.begins_with("+") or ks.begins_with("-")):
+			var a = ks.get_slice("/", 0)
+			var b = ks.get_slice("/", 1)
+			if a.substr(1).is_valid_int() and b.substr(1).is_valid_int():
+				var n = int(o.ctr[k])
+				v += Vector2i(int(a) * n, int(b) * n)
+	return v
 
 
 # anthems and auras on the battlefield
@@ -284,6 +441,22 @@ func _static_pt(id: String) -> Vector2i:
 					if st.color in colors(x):
 						v += Vector2i(st.p, st.t)
 						break
+			elif st.kind == "pt_special" and src == id:
+				var n2 = 0
+				if st.what == "hand":
+					n2 = s.players[o.ctl].hand.size()
+				elif st.what == "gy_creatures":
+					for q in 2:
+						for x in s.players[q].graveyard:
+							if is_type(x, "Creature"):
+								n2 += 1
+				v += Vector2i(n2, n2 + int(st.get("t_plus", 0)))
+			elif st.kind == "aura_wolf" and obj(src).attached == id:
+				var nf = 0
+				for x in s.players[obj(src).ctl].battlefield:
+					if type_line(x).contains("Forest"):
+						nf += 1
+				v += Vector2i(nf / 2, (nf + 1) / 2)
 			elif st.kind == "pt_count" and src == id:
 				var n = int(st.base)
 				var pool: Array
@@ -308,7 +481,10 @@ func keywords(id: String) -> Array:
 	out.append_array(obj(id).temp.kw)
 	_kw_depth += 1
 	var outer = _kw_depth == 1      # lords and "as long as" grants only at the outer level (no loops)
+	var earth = false               # Earthbind: "enchanted creature loses flying"
 	for src in battlefield():
+		if s.objects[src].attached == id and s.objects[src].get("earthbind", false):
+			earth = true
 		for st in abil_of(src).statics:
 			if outer and st.kind == "anthem" and not st.get("kw", []).is_empty() and _anthem_applies(st, src, id):
 				out.append_array(st.kw)
@@ -323,7 +499,13 @@ func keywords(id: String) -> Array:
 					else:
 						out.append(k)
 	_kw_depth -= 1
-	for k in obj(id).temp.get("lose", []):
+	for k in obj(id).get("kw_until", {}):       # Erhnam Djinn: "until your next upkeep"
+		if s.turn < int(obj(id).kw_until[k]):
+			out.append(k)
+	var lose: Array = obj(id).temp.get("lose", []).duplicate()
+	if earth:
+		lose.append("flying")
+	for k in lose:
 		while k in out:
 			out.erase(k)
 	return out
@@ -417,11 +599,27 @@ func move(id: String, to: String, to_player: int = -1, top: bool = true) -> void
 		var list: Array = s.players[o.ctl if from == "battlefield" else o.owner][from]
 		list.erase(id)
 	var was_creature = from == "battlefield" and is_type(id, "Creature")
+	var was_land = from == "battlefield" and is_type(id, "Land")
 	var was_attached: String = o.attached
 	var was_bound = from == "battlefield" and to != "battlefield" and _has_static(id, "bound")
+	var ctl_before: int = o.ctl
+	var last_t: int = toughness(id) if was_creature else 0
+	var hit_by: Dictionary = o.get("hit_by", {})
+	if from == "battlefield" and to == "graveyard" and int(o.get("exile_turn", -1)) == s.turn and was_creature:
+		to = "exile"                # Disintegrate: "if it would die this turn, exile it instead"
+		_log("%s is exiled instead." % cname(id))
+	if to != "battlefield":
+		o.erase("color_set")
 	if from == "battlefield" and to != "battlefield":
 		o.erase("swap")
 		o.erase("face_down")
+		o.erase("hit_by")
+		o.erase("kw_until")
+		o.erase("earthbind")
+		o.erase("exile_turn")
+		if o.has("orig"):           # a Clone is a Clone again once it leaves
+			o.card = o.orig
+			o.erase("orig")
 		o.tapped = false
 		o.dmg = 0
 		o.ctr = {}
@@ -440,6 +638,7 @@ func move(id: String, to: String, to_player: int = -1, top: bool = true) -> void
 		o.tapped = ab.etb_tapped
 		o.erase("chosen_color")
 		o.erase("chosen_player")
+		o["ctl_turn"] = s.turn
 		if ab.get("choose", "") == "opponent":
 			o["chosen_player"] = opp(p)      # two players: the opponent is the only choice
 		elif ab.get("choose", "") == "color":
@@ -447,6 +646,11 @@ func move(id: String, to: String, to_player: int = -1, top: bool = true) -> void
 				s.question = {"kind": "choose", "p": p, "id": id, "options": ["W", "U", "B", "R", "G"], "why": "%s: choose a colour" % cname(id)}
 			else:
 				o["chosen_color"] = "W"
+		elif ab.get("choose", "") == "land_type":
+			if s.question == null:
+				s.question = {"kind": "choose", "p": p, "id": id, "options": BASIC_TYPES.duplicate(), "set": "land_type", "why": "%s: choose a basic land type" % cname(id)}
+			else:
+				o["chosen_land"] = "Swamp"
 		if int(ab.etb_counters) > 0:
 			o.ctr[ab.get("etb_counter_kind", "+1/+1")] = int(ab.etb_counters)
 	if to == "stack":
@@ -458,12 +662,30 @@ func move(id: String, to: String, to_player: int = -1, top: bool = true) -> void
 		dest.insert(0, id)
 	else:
 		dest.append(id)
+	if (from == "battlefield") != (to == "battlefield"):
+		_recount_fx()
 	if to == "battlefield":
 		_trigger_self(id, "enters")
+		if is_type(id, "Land"):
+			_fire_all("land_enters", {"that_player": p})
 	if from == "battlefield" and to != "battlefield":
 		_trigger_self(id, "leaves")
+		if to == "graveyard" and was_land:
+			_fire_all("land_dies", {"that_player": ctl_before})
 		if to == "graveyard" and was_creature:
 			_trigger_self(id, "dies")
+			var died: Dictionary = s.get("died", {})
+			died[str(s.turn)] = int(died.get(str(s.turn), 0)) + 1
+			s["died"] = died
+			_fire_all("creature_dies", {"that": id})
+			# Sengir Vampire: "whenever a creature dealt damage by self this turn dies"
+			for src in hit_by:
+				if int(hit_by[src]) == s.turn and s.objects.has(src) and obj(src).zone == "battlefield" and src != id:
+					_trigger_self(src, "damaged_dies")
+			# Creature Bond: the aura is still on the battlefield as its creature dies
+			for au in (battlefield() if _watched("enchanted_dies") else []):
+				if obj(au).attached == id:
+					_trigger_self(au, "enchanted_dies", {"that_player": ctl_before, "amount": last_t})
 		if o.get("token", false):
 			dest.erase(id)       # a token that leaves the battlefield ceases to exist
 			o.zone = "gone"
@@ -495,6 +717,7 @@ func draw(p: int, n: int) -> void:
 			s.players[p].drew_empty = true
 			return
 		move(lib[0], "hand", p)
+		_fire_all("opp_draws", {"that_player": p}, "", p)
 
 
 # ================================================================ mana
@@ -511,35 +734,132 @@ func mana_options(id: String) -> Array:
 			out.append(LAND_COLORS[t])
 	for ab in abil_of(id).abilities:
 		if ab.kind == "activated" and ab.mana and ab.cost.tap and ab.cost.mana == "" and not ab.cost.sac_self and ab.cost.life == 0 and not ab.cost.has("sac") and not ab.cost.has("remove") and not ab.cost.has("discard"):
+			var allowed = _opp_land_colors(o.ctl) if ab.effects[0].get("restrict", "") == "opp_lands" else []
 			for opt in ab.effects[0].options:
-				var col = String(opt[0]) if opt.size() == 1 else ""
+				var same = opt.size() > 1 and opt.count(opt[0]) == opt.size()
+				var col = String(opt[0]) if opt.size() == 1 or (same and ab.effects[0].options.size() == 1) else ""
 				if col == "chosen":
 					col = String(o.get("chosen_color", ""))
+				if ab.effects[0].get("restrict", "") == "opp_lands" and not (col in allowed):
+					continue
 				if col != "" and not (col in out):
 					out.append(col)
 	return out
 
 
+# Fellwar Stone: the colours a land an opponent controls could produce (tapped or not).
+func _opp_land_colors(p: int) -> Array:
+	var out = []
+	for id in s.players[opp(p)].battlefield:
+		if not is_type(id, "Land"):
+			continue
+		for t in LAND_COLORS:
+			if type_line(id).contains(t) and not (LAND_COLORS[t] in out):
+				out.append(LAND_COLORS[t])
+		for ab in abil_of(id).abilities:
+			if ab.kind == "activated" and ab.mana and ab.effects[0].get("restrict", "") == "":
+				for opt in ab.effects[0].options:
+					for col in opt:
+						if String(col) in ["W", "U", "B", "R", "G", "C"] and not (col in out):
+							out.append(col)
+	return out
+
+
 func mana_sources(p: int, avoid: String = "") -> Array:
 	var out = []
+	var ctx = _mana_ctx(battlefield())
 	for id in s.players[p].battlefield:
 		if id == avoid:
 			continue
 		var opts = mana_options(id)
 		if not opts.is_empty():
-			out.append({"id": id, "opts": opts, "extra": extra_mana(id)})
+			out.append({"id": id, "opts": opts, "extra": extra_mana(id, opts[0] if opts.size() == 1 else "", ctx), "pain": _painful(id, ctx)})
 	return out
 
 
-# Mana added on top whenever this permanent is tapped for mana (Wild Growth on a land).
-func extra_mana(id: String) -> Array:
+# One look over the battlefield for what mana payments need to know: auras by what they enchant, Mana Flares.
+func _mana_ctx(bf: Array) -> Dictionary:
+	var on = {}
+	for x in bf:
+		var o = s.objects[x]
+		if o.attached != "":
+			if not on.has(o.attached):
+				on[o.attached] = []
+			on[o.attached].append(x)
+	return {"on": on, "flares": int(s.get("fx_flare", 0))}
+
+
+# A source that hurts to tap (City of Brass, a land with Psychic Venom): payments use it last.
+func _painful(id: String, ctx: Dictionary = {}) -> bool:
+	for ab in abil_of(id).abilities:
+		if ab.kind == "triggered" and ab.event == "tapped":
+			return true
+	if not ctx.has("on"):
+		ctx = _mana_ctx(battlefield())
+	for au in ctx.on.get(id, []):
+		for ab in abil_of(au).abilities:
+			if ab.kind == "triggered" and ab.event == "enchanted_tapped":
+				return true
+	return false
+
+
+# Mana added on top whenever this permanent is tapped for mana: Wild Growth on a land, Mana Flare
+# (one more of the colour it made: col), and the Urza lands once all three are together.
+func extra_mana(id: String, col: String = "", ctx: Dictionary = {}) -> Array:
 	var out = []
-	for au in battlefield():
-		if obj(au).attached == id:
-			for st in abil_of(au).statics:
-				if st.kind == "aura_extra_mana":
-					out.append(st.color)
+	if not ctx.has("on"):
+		ctx = _mana_ctx(battlefield())
+	for au in ctx.on.get(id, []):
+		for st in abil_of(au).statics:
+			if st.kind == "aura_extra_mana":
+				out.append(st.color)
+	for ab in abil_of(id).abilities:
+		if ab.kind == "activated" and ab.mana and ab.effects[0].has("tron") and _tron(obj(id).ctl):
+			for k in int(ab.effects[0].tron):
+				out.append("C")
+		# "{T}: Add {C}{C}{C}" (Mana Vault, Sol Ring): the first is the source's mana, the rest come along
+		if ab.kind == "activated" and ab.mana and ab.cost.tap and ab.effects[0].options.size() == 1 and ab.effects[0].options[0].size() > 1:
+			var opt0: Array = ab.effects[0].options[0]
+			if opt0.count(opt0[0]) == opt0.size():
+				for k in opt0.size() - 1:
+					out.append(String(opt0[0]))
+	if col != "" and int(ctx.flares) > 0 and is_type(id, "Land"):
+		for k in int(ctx.flares):
+			out.append(col)
 	return out
+
+
+# Urza's Mine, Power-Plant and Tower all under one player's control.
+func _tron(p: int) -> bool:
+	var need = {"Urza's Mine": false, "Urza's Power-Plant": false, "Urza's Tower": false}
+	for id in s.players[p].battlefield:
+		var tl = type_line(id)
+		for k in need:
+			if tl.contains(k):
+				need[k] = true
+	return need.values().all(func(v): return v)
+
+
+# Tap a permanent, telling whatever watches for it (City of Brass, Psychic Venom, Lifetap, Manabarbs).
+func tap_obj(id: String, for_mana: bool = false) -> void:
+	var o = obj(id)
+	if o.tapped:
+		return
+	o.tapped = true
+	var w: Dictionary = s.get("watch", {})
+	if w.is_empty():
+		return
+	var ctl: int = o.ctl
+	if w.has("tapped"):
+		_trigger_self(id, "tapped")
+	if w.has("enchanted_tapped"):
+		for au in battlefield():
+			if obj(au).attached == id:
+				_trigger_self(au, "enchanted_tapped", {"that_player": ctl})
+	if (w.has("land_tapped") or w.has("land_mana")) and is_type(id, "Land"):
+		_fire_all("land_tapped", {"that_player": ctl}, id)
+		if for_mana:
+			_fire_all("land_mana", {"that_player": ctl})
 
 
 # A payment plan: which sources to tap for which colour, or null if it can't be paid.
@@ -560,7 +880,7 @@ func plan_payment(p: int, cost: String, x: int = 0, avoid: String = ""):
 		var use: int = min(pool[col], generic)
 		generic -= use
 	var srcs = mana_sources(p, avoid)
-	srcs.sort_custom(func(a, b): return a.opts.size() - a.extra.size() < b.opts.size() - b.extra.size())
+	srcs.sort_custom(func(a, b): return a.opts.size() - a.extra.size() + int(a.pain) * 10 < b.opts.size() - b.extra.size() + int(b.pain) * 10)
 	var used = {}
 	var plan = []
 	var bonus = []      # mana that comes along with a source already tapped (Wild Growth)
@@ -601,9 +921,9 @@ func pay(p: int, cost: String, x: int = 0, avoid: String = "") -> bool:
 		return false
 	var pool: Dictionary = s.players[p].pool
 	for step in plan:
-		obj(step[0]).tapped = true
+		tap_obj(step[0], true)
 		pool[step[1]] += 1
-		for col in extra_mana(step[0]):
+		for col in extra_mana(step[0], step[1]):
 			pool[col] += 1
 	var need = Mana.needs(Mana.parse(cost), x)
 	for col in need.colored:
@@ -741,9 +1061,9 @@ func _do_mana(p: int, m: Dictionary) -> Dictionary:
 	var col: String = m.get("color", opts[0])
 	if not (col in opts):
 		return _no("It can't make that colour.")
-	obj(id).tapped = true
+	tap_obj(id, true)
 	s.players[p].pool[col] += 1
-	for c2 in extra_mana(id):
+	for c2 in extra_mana(id, col):
 		s.players[p].pool[c2] += 1
 	return {"ok": true}
 
@@ -783,12 +1103,16 @@ func _do_land(p: int, m: Dictionary) -> Dictionary:
 		return _no("That isn't a land.")
 	if not _main_phase_empty_stack(p) or pending() != "priority" or s.priority != p:
 		return _no("Lands are played in your main phase, with the stack empty.")
-	if s.players[p].lands_played >= 1:
+	var fastbond = s.players[p].battlefield.any(func(x): return _has_static(x, "any_lands"))
+	if s.players[p].lands_played >= 1 and not fastbond:
 		return _no("You've already played a land this turn.")
 	s.players[p].lands_played += 1
 	move(id, "battlefield", p)
 	s.passes = 0
 	_log("%s plays %s." % [s.players[p].name, cname(id)])
+	if s.players[p].lands_played > 1:
+		for x in s.players[p].battlefield:
+			_trigger_self(x, "extra_land")
 	return {"ok": true}
 
 
@@ -824,6 +1148,8 @@ func cast_problem(p: int, id: String, m: Dictionary) -> String:
 	for i in specs.size():
 		if not is_legal_target(specs[i], tg[i], p, id):
 			return "That target isn't legal."
+		if specs[i].get("mv_x", false) and tg[i] is Dictionary and tg[i].kind == "obj" and int(card_of(tg[i].id).get("mv", 0)) != int(m.get("x", 0)):
+			return "X must equal its mana value (%d)." % int(card_of(tg[i].id).get("mv", 0))
 	if not ab.modes.is_empty() and (int(m.get("mode", 0)) < 0 or int(m.get("mode", 0)) >= ab.modes.size()):
 		return "Choose a mode."
 	if ab.get("reanimate", false) and graveyard_creatures().is_empty():
@@ -836,10 +1162,26 @@ func cast_problem(p: int, id: String, m: Dictionary) -> String:
 
 # The mana to pay for a spell: [cost, x]. X that must be paid with black mana is written out as {B}s.
 func cast_cost(id: String, x: int) -> Array:
-	var c = String(card_of(id).cost)
+	var c = String(card_of(id).cost) + _tax(id, "spell")
 	if abil_of(id).has("x_colors") and c.contains("{X}"):
 		return [c.replace("{X}", "{B}".repeat(x)), 0]
 	return [c, x]
+
+
+# Gloom: "white spells cost {3} more to cast", "activated abilities of white enchantments cost {3} more".
+func _tax(id: String, what: String) -> String:
+	var n = 0
+	for src in battlefield():
+		for st in abil_of(src).statics:
+			if st.kind == "cost_tax" and st.what == what and st.color in colors(id):
+				if what == "ability" and not is_type(id, String(st.get("type", "Permanent"))):
+					continue
+				n += int(st.n)
+	return "{%d}" % n if n > 0 else ""
+
+
+func ability_mana(id: String, ab: Dictionary) -> String:
+	return String(ab.cost.mana) + _tax(id, "ability")
 
 
 # The largest X this spell can be cast with now (0 if none).
@@ -972,6 +1314,7 @@ func _pay_choices(p: int, c: Dictionary, m: Dictionary) -> void:
 		s.players[p].life -= int(c.life)
 	for id in chosen.get("sac", []):
 		_log("%s sacrifices %s." % [s.players[p].name, cname(id)])
+		s["last_sac_mv"] = int(card_of(id).get("mv", 0))
 		move(id, "graveyard")
 	for id in chosen.get("discard", []):
 		_log("%s discards %s." % [s.players[p].name, cname(id)])
@@ -1034,7 +1377,7 @@ func ability_problem(p: int, id: String, idx: int, m: Dictionary) -> String:
 	for i in specs.size():
 		if not is_legal_target(specs[i], tg[i], p, id):
 			return "That target isn't legal."
-	if not can_pay(p, ab.cost.mana, int(m.get("x", 0)), id if ab.cost.tap else ""):
+	if not can_pay(p, ability_mana(id, ab), int(m.get("x", 0)), id if ab.cost.tap else ""):
 		return "Not enough mana."
 	return ""
 
@@ -1054,9 +1397,11 @@ func _do_activate(p: int, m: Dictionary) -> Dictionary:
 	_pay_choices(p, extra, m)
 	if extra.has("remove"):
 		o.ctr[extra.remove.kind] = int(o.ctr.get(extra.remove.kind, 0)) - int(extra.remove.n)
+	if ab.cost.has("put"):           # Wall of Roots: "put a -0/-1 counter on self"
+		o.ctr[ab.cost.put] = int(o.ctr.get(ab.cost.put, 0)) + 1
 	if ab.cost.tap:
-		o.tapped = true
-	pay(p, ab.cost.mana, x, id)
+		tap_obj(id, ab.mana)
+	pay(p, ability_mana(id, ab), x, id)
 	if ab.cost.life > 0:
 		s.players[p].life -= ab.cost.life
 	if ab.limit > 0:
@@ -1064,7 +1409,8 @@ func _do_activate(p: int, m: Dictionary) -> Dictionary:
 		o.uses[key] = int(o.uses.get(key, 0)) + 1
 	if ab.get("once", false):
 		o.uses["once:%d" % idx] = 1
-	var entry = {"kind": "ability", "id": id, "p": p, "effects": ab.effects, "targets": m.get("targets", []), "x": x, "choice": int(m.get("choice", 0))}
+	var entry = {"kind": "ability", "id": id, "p": p, "effects": ab.effects, "targets": m.get("targets", []), "x": x, "choice": int(m.get("choice", 0)),
+		"land_mana": ab.mana and ab.cost.tap and is_type(id, "Land"), "ab_index": idx}
 	if ab.cost.sac_self:
 		move(id, "graveyard")
 	if ab.mana:
@@ -1093,6 +1439,9 @@ func _need_problem(p: int, id: String, need: String) -> String:
 		"your_upkeep":
 			if s.step != "upkeep" or s.active != p:
 				return "That can be activated only during your upkeep."
+		"your_turn":
+			if s.active != p:
+				return "That can be activated only during your turn."
 		"above3":
 			var gy: Array = s.players[p].graveyard
 			var n = 0
@@ -1136,6 +1485,12 @@ func is_legal_target(spec: Dictionary, t, p: int, src: String) -> bool:
 		return kind == "opponent" and int(t.p) != p
 	if not s.objects.has(t.id):
 		return false
+	if kind == "spell_or_perm":
+		if obj(t.id).zone == "stack":
+			return t.id != src and s.stack.any(func(e): return e.kind == "spell" and e.id == t.id)
+		if obj(t.id).zone != "battlefield" or has_kw(t.id, "shroud") or (has_kw(t.id, "hexproof") and obj(t.id).ctl != p):
+			return false
+		return not protected_from(t.id, src)
 	if kind == "spell":
 		for e in s.stack:
 			if e.kind == "spell" and e.id == t.id and t.id != src:
@@ -1250,6 +1605,8 @@ func matches(id: String, f: Dictionary, p: int, src: String) -> bool:
 		return false
 	if f.has("power_ge") and power(id) < int(f.power_ge):
 		return false
+	if f.get("tough_lt_src_power", false) and src != "" and s.objects.has(src) and toughness(id) >= power(src):
+		return false
 	if f.get("no_cu", false):
 		for ab in abil_of(id).abilities:
 			for e in ab.get("effects", []):
@@ -1302,7 +1659,13 @@ func _resolve_top() -> void:
 				_log("%s has no creature card to bring back." % cname(id))
 				return
 			s.question = {"kind": "pick", "p": e.p, "ids": opts, "n": 1, "min": 1, "best": true, "slot": "dance", "spell": id,
-				"purpose": "effect", "cancel": false, "why": "%s: choose a creature card in a graveyard" % cname(id)}
+				"purpose": "effect", "cancel": false, "why": "%s: choose a creature card in a graveyard" % cname(id),
+				"untapped": ab.get("reanimate_untapped", false)}
+		elif ab.has("clone") and battlefield().any(func(x): return is_type(x, String(ab.clone))):
+			s.stack.pop_back()
+			var copts = battlefield().filter(func(x): return is_type(x, String(ab.clone)))
+			s.question = {"kind": "pick", "p": e.p, "ids": copts, "n": 1, "min": 0, "best": true, "slot": "clone", "spell": id,
+				"purpose": "effect", "cancel": false, "why": "%s: choose a %s to copy (or none)" % [cname(id), String(ab.clone).to_lower()]}
 		else:
 			move(id, "battlefield", e.p)
 			if e.get("flash_sac", false):
@@ -1361,6 +1724,21 @@ func _amount(v, ctx: Dictionary) -> int:
 			if s.combat.blocks[b] == ctx.id:
 				nb += 1
 		return int(v.per_extra_blocker) * max(0, nb - 1)
+	if v is Dictionary and v.has("count"):
+		# "equal to the number of mountains you control" / "… swamps they control"
+		var whose: int = int(ctx.get("that_player", s.active)) if v.get("who", "you") == "that_player" else int(ctx.p)
+		var n = 0
+		for x in s.players[whose].battlefield:
+			if matches(x, v.count, whose, ctx.id):
+				n += 1
+		return n
+	if v is Dictionary and v.has("untapped_start"):
+		var who_u = int(ctx.get("that_player", s.active))
+		return int(s.get("untapped_start", {}).get(str(who_u), 0))
+	if v is Dictionary and v.has("died_turn"):
+		return int(s.get("died", {}).get(str(s.turn), 0))
+	if v is Dictionary and v.has("hand_you"):
+		return max(0, s.players[int(ctx.p)].hand.size() - int(v.hand_you))
 	if v is Dictionary:
 		var who = int(ctx.get("that_player", s.active))
 		var h: int = s.players[who].hand.size()
@@ -1406,6 +1784,8 @@ func _refs(spec: Dictionary, ctx: Dictionary, tg) -> Array:
 			return [{"kind": "player", "p": int(ctx.get("that_player", s.active))}]
 		"defending":
 			return [{"kind": "player", "p": opp(s.active)}]
+		"fixed_player":
+			return [{"kind": "player", "p": int(spec.p)}]
 		"enchanted_controller":
 			var a2: String = obj(ctx.id).attached
 			return [{"kind": "player", "p": obj(a2).ctl}] if a2 != "" and s.objects.has(a2) else []
@@ -1442,13 +1822,20 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 						s.players[ctx.p].life += gain
 						_log("%s: %s gains %d life (%d)." % [src_name, s.players[ctx.p].name, gain, s.players[ctx.p].life])
 			_no_prevent = false
-			if e.get("no_regen", false):
+			if e.get("no_regen", false) or e.get("exile_if_dies", false):
 				for r in _refs(e.to, ctx, tg):
-					if r.kind == "obj":
-						obj(r.id)["no_regen_turn"] = s.turn
+					if r.kind == "obj" and obj(r.id).zone == "battlefield":
+						if e.get("no_regen", false):
+							obj(r.id)["no_regen_turn"] = s.turn
+						if e.get("exile_if_dies", false):
+							obj(r.id)["exile_turn"] = s.turn
 		"destroy":
 			for r in _refs(e.what, ctx, tg):
 				if r.kind == "obj":
+					if e.get("if_attacked", false) and int(obj(r.id).get("attacked_turn", -1)) != s.turn:
+						continue
+					if e.get("mv_x", false) and int(card_of(r.id).get("mv", 0)) != int(ctx.x):
+						continue
 					destroy(r.id, e.get("no_regen", false))
 		"draw":
 			for r in _refs(e.who, ctx, tg):
@@ -1480,8 +1867,27 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 						"why": "%s: %s which ability?" % [src_name, "lose" if e.lose else "gain"], "set": "lose_kw" if e.lose else "gain_kw"}
 		"counter":
 			if tg != null and tg.kind == "obj":
-				move(tg.id, "graveyard")
-				_log("%s counters %s." % [src_name, cname(tg.id)])
+				if e.what.get("mv_x", false) and int(card_of(tg.id).get("mv", 0)) != int(ctx.x):
+					_log("%s does nothing: X isn't %s's mana value." % [src_name, cname(tg.id)])
+					return
+				var whose: int = obj(tg.id).owner
+				for se in s.stack:
+					if se.kind == "spell" and se.id == tg.id:
+						whose = int(se.p)
+				match String(e.get("to", "graveyard")):
+					"top":
+						move(tg.id, "library")
+						_log("%s counters %s and puts it on top of its owner's library." % [src_name, cname(tg.id)])
+					"exile":
+						move(tg.id, "exile")
+						_log("%s counters %s and exiles it." % [src_name, cname(tg.id)])
+					_:
+						move(tg.id, "graveyard")
+						_log("%s counters %s." % [src_name, cname(tg.id)])
+				if e.get("denial", false):
+					# Arcane Denial: its controller draws two, you draw one, at the next upkeep
+					s.delayed.append({"when": "next_upkeep", "turn": s.turn, "p": ctx.p, "id": ctx.id, "that": "",
+						"effects": [{"op": "draw", "amount": 2, "who": {"ref": "fixed_player", "p": whose}}, {"op": "draw", "amount": 1, "who": {"ref": "you"}}]})
 		"bounce":
 			for r in _refs(e.what, ctx, tg):
 				if r.kind == "obj":
@@ -1495,16 +1901,24 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 		"tap", "untap":
 			for r in _refs(e.what, ctx, tg):
 				if r.kind == "obj":
-					obj(r.id).tapped = e.op == "tap"
+					if e.op == "tap":
+						tap_obj(r.id)
+					else:
+						obj(r.id).tapped = false
 		"add_mana":
 			var opts: Array = e.options
 			var pick: Array = opts[clampi(int(ctx.get("choice", 0)), 0, opts.size() - 1)]
+			var made = ""
 			for col in pick:
 				if col == "chosen":
 					col = String(obj(ctx.id).get("chosen_color", ""))
 					if col == "":
 						continue
 				s.players[ctx.p].pool[col] += 1
+				made = col
+			if ctx.get("land_mana", false) or e.has("tron"):
+				for c2 in extra_mana(ctx.id, made if ctx.get("land_mana", false) else ""):
+					s.players[ctx.p].pool[c2] += 1
 		"regenerate":
 			for r in _refs(e.what, ctx, tg):
 				if r.kind == "obj":
@@ -1524,6 +1938,21 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 					n = ceili(hand.size() / 3.0)
 					if n == 0:
 						continue
+				if e.get("all", false):
+					n = hand.size()
+				if e.get("balance", false):
+					n = hand.size() - min(s.players[0].hand.size(), s.players[1].hand.size())
+					if n <= 0:
+						continue
+				if e.get("random", false) and hand.size() > n:
+					var gone_r = []
+					for k in n:
+						var pick_r: String = hand[rng.randi_range(0, hand.size() - 1)]
+						gone_r.append(cname(pick_r))
+						discard_card(pick_r)
+					s.rng_state = rng.state
+					_log("%s: %s discards %s at random." % [src_name, s.players[who].name, ", ".join(gone_r)])
+					continue
 				if hand.size() <= n:
 					var gone = []
 					for id in hand.duplicate():
@@ -1536,7 +1965,12 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 				else:
 					s.question = {"kind": "discard", "p": who, "n": n, "why": "%s: discard %d" % [src_name, n]}
 		"delayed":
-			s.delayed.append({"when": e.when, "turn": s.turn, "p": ctx.p, "id": ctx.id, "effects": e.effects, "that": ctx.get("that", "")})
+			var that: String = ctx.get("that", "")
+			if e.get("that_target", false):
+				for t in ctx.targets:
+					if t is Dictionary and t.kind == "obj":
+						that = t.id
+			s.delayed.append({"when": e.when, "turn": s.turn, "p": ctx.p, "id": ctx.id, "effects": e.effects, "that": that})
 		"sacrifice_self":
 			if obj(ctx.id).zone == "battlefield":
 				_log("%s is sacrificed." % src_name)
@@ -1547,7 +1981,11 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 				payer = int(r.p)
 			_ask_pay(payer, e.cost, ctx, [], e["else"], "%s: pay %s, or %s" % [src_name, cost_text(e.cost), _else_text(e["else"])])
 		"may_pay":
-			_ask_pay(ctx.p, e.cost, ctx, e.then, [], "%s: pay %s?" % [src_name, cost_text(e.cost)], ctx.get("inner_targets", []))
+			var payer2: int = ctx.p
+			if e.has("payer"):
+				for r in _refs(e.payer, ctx, tg):
+					payer2 = int(r.p)
+			_ask_pay(payer2, e.cost, ctx, e.then, [], "%s: pay %s?" % [src_name, cost_text(e.cost)], ctx.get("inner_targets", []))
 		"cumulative":
 			var o2 = obj(ctx.id)
 			if o2.zone != "battlefield":
@@ -1598,7 +2036,7 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 					_shuffle(s.players[ctx.p].library)
 				_log("%s: no matching card." % src_name)
 				return
-			s.question = {"kind": "pick", "p": ctx.p, "ids": opts, "n": 1, "min": 0 if e.op == "tutor" else 1, "best": true,
+			s.question = {"kind": "pick", "p": ctx.p, "ids": opts, "n": int(e.get("n", 1)), "min": 0 if e.op == "tutor" else 1, "best": true,
 				"why": "%s: choose a card from your %s" % [src_name, zone], "slot": e.op, "to": e.get("to", "hand"), "purpose": "effect", "cancel": false}
 		"token":
 			var key = "%s token (%d/%d)" % [e.subtype, e.p, e.t]
@@ -1663,12 +2101,15 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 					fl.append(e.flag)
 					o4.temp["flags"] = fl
 		"tap_all_lands":
-			var who3 = int(e.p)
-			for id in s.players[who3].battlefield:
-				if is_type(id, "Land"):
-					obj(id).tapped = true
-			s.players[who3].pool = Mana.empty_pool()
-			_log("%s: %s taps all their lands." % [src_name, s.players[who3].name])
+			var whos = [int(e.get("p", 0))]
+			if e.has("who"):
+				whos = _refs(e.who, ctx, tg).map(func(r): return int(r.p))
+			for who3 in whos:
+				for id in s.players[who3].battlefield.duplicate():
+					if is_type(id, "Land"):
+						tap_obj(id)
+				s.players[who3].pool = Mana.empty_pool()
+				_log("%s: %s taps all their lands." % [src_name, s.players[who3].name])
 		"plow":
 			for r in _refs(e.what, ctx, tg):
 				if r.kind == "obj" and obj(r.id).zone == "battlefield":
@@ -1734,17 +2175,31 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 		"sac_pick":
 			for r in _refs(e.who, ctx, tg):
 				var w = int(r.p)
-				var opts2 = s.players[w].battlefield.filter(func(x): return matches(x, e.filter, w, ""))
+				var opts2 = s.players[w].battlefield.filter(func(x): return matches(x, e.filter, w, "") and not (e.get("other", false) and x == ctx.id))
 				var n6: int = ceili(opts2.size() / 3.0) if e.get("third", false) else int(e.get("n", 1))
+				if e.get("balance", false):
+					# Balance: down to as many as the player with the fewest
+					var fewest = 999
+					for q2 in 2:
+						fewest = min(fewest, s.players[q2].battlefield.filter(func(x): return matches(x, e.filter, q2, "")).size())
+					n6 = opts2.size() - fewest
+				if opts2.is_empty() and e.has("else"):
+					# Lord of the Pit: "if you can't, self deals 7 damage to you"
+					var run2 = ctx.duplicate()
+					run2.effects = e["else"]
+					run2.targets = []
+					_apply_effects(run2)
+					continue
 				if n6 <= 0 or opts2.is_empty():
 					continue
+				var chooser: int = opp(w) if e.get("chooser", "") == "opp" else w
 				if opts2.size() <= n6:
 					for id in opts2:
 						move(id, "graveyard")
 					_log("%s: %s sacrifices %s." % [src_name, s.players[w].name, ", ".join(opts2.map(func(x): return cname(x)))])
 				else:
-					s.question = {"kind": "pick", "p": w, "ids": opts2, "n": n6, "min": n6, "best": false, "slot": "sac_effect",
-						"purpose": "effect", "cancel": false, "why": "%s: choose %d to sacrifice" % [src_name, n6]}
+					s.question = {"kind": "pick", "p": chooser, "ids": opts2, "n": n6, "min": n6, "best": chooser != w, "slot": "sac_effect",
+						"purpose": "effect", "cancel": false, "why": "%s: choose %d to sacrifice" % [src_name, n6] if chooser == w else "%s: choose %d of %s's to be sacrificed" % [src_name, n6, s.players[w].name]}
 					return
 		"necro":
 			var lib2: Array = s.players[ctx.p].library
@@ -1790,6 +2245,132 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 					var theirs: int = power(r.id)
 					deal_damage(ctx.id, r, mine, false)
 					deal_damage(r.id, {"kind": "obj", "id": ctx.id}, theirs, false)
+		# ---------------------------------------------------------------- staples round
+		"wheel":     # Wheel of Fortune
+			for q in [s.active, opp(s.active)]:
+				var hand2: Array = s.players[q].hand.duplicate()
+				for id in hand2:
+					discard_card(id)
+				draw(q, 7)
+				_log("%s: %s discards %d and draws seven." % [src_name, s.players[q].name, hand2.size()])
+		"winds":     # Winds of Change
+			for q in [s.active, opp(s.active)]:
+				var hand3: Array = s.players[q].hand.duplicate()
+				for id in hand3:
+					move(id, "library", q)
+				_shuffle(s.players[q].library)
+				draw(q, hand3.size())
+				_log("%s: %s shuffles %d card%s away and draws as many." % [src_name, s.players[q].name, hand3.size(), "" if hand3.size() == 1 else "s"])
+		"coerce":    # Coercion: look at their hand, choose the card they discard
+			for r in _refs(e.who, ctx, tg):
+				var hand4: Array = s.players[int(r.p)].hand
+				_log("%s: %s reveals %s." % [src_name, s.players[int(r.p)].name, ", ".join(hand4.map(func(x): return cname(x))) if not hand4.is_empty() else "an empty hand"])
+				if not hand4.is_empty():
+					s.question = {"kind": "pick", "p": ctx.p, "ids": hand4.duplicate(), "n": 1, "min": 1, "best": true, "slot": "coerce",
+						"purpose": "effect", "cancel": false, "why": "%s: choose the card %s discards" % [src_name, s.players[int(r.p)].name]}
+					return
+		"impulse":   # look at the top N, one into your hand, the rest on the bottom
+			var top2: Array = s.players[ctx.p].library.slice(0, int(e.n))
+			if not top2.is_empty():
+				s.question = {"kind": "pick", "p": ctx.p, "ids": top2, "n": 1, "min": 1, "best": true, "slot": "impulse",
+					"purpose": "effect", "cancel": false, "why": "%s: choose a card to put into your hand (the rest go to the bottom)" % src_name}
+		"exile_gy":
+			for r in _refs(e.who, ctx, tg):
+				var gy: Array = s.players[int(r.p)].graveyard.duplicate()
+				for id in gy:
+					move(id, "exile")
+				_log("%s exiles %s's graveyard (%d card%s)." % [src_name, s.players[int(r.p)].name, gy.size(), "" if gy.size() == 1 else "s"])
+		"bounce_owned":   # Hurkyl's Recall
+			for r in _refs(e.who, ctx, tg):
+				var back = []
+				for id in battlefield():
+					if obj(id).owner == int(r.p) and is_type(id, String(e.type)):
+						back.append(id)
+				for id in back:
+					move(id, "hand")
+				_log("%s returns %d %s%s to %s's hand." % [src_name, back.size(), String(e.type).to_lower(), "" if back.size() == 1 else "s", s.players[int(r.p)].name])
+		"set_color":      # the Laces
+			for r in _refs(e.what, ctx, tg):
+				if r.kind == "obj":
+					obj(r.id)["color_set"] = [e.color]
+					_log("%s: %s becomes %s." % [src_name, cname(r.id), COLOR_NAME[e.color]])
+		"text_swap":      # Sleight of Mind (colour words), Magical Hack (basic land types)
+			for r in _refs(e.what, ctx, tg):
+				if r.kind == "obj":
+					var txt2 = String(card_of(r.id).text).to_lower()
+					var words: Array = COLOR_WORDS if e.words == "color" else ["plains", "island", "swamp", "mountain", "forest"]
+					var opts3 = []
+					for w1 in words:
+						if txt2.contains(w1):
+							for w2 in words:
+								if w2 != w1:
+									opts3.append("%s>%s" % [w1, w2])
+					if opts3.is_empty():
+						_log("%s: %s has no such word to change." % [src_name, cname(r.id)])
+						return
+					s.question = {"kind": "choose", "p": ctx.p, "id": r.id, "options": opts3, "set": "swap",
+						"why": "%s: replace which word with which?" % src_name}
+		"whelp":     # Dragon Whelp: the fourth activation in a turn means sacrifice at end of turn
+			var key2 = "whelp:%d" % s.turn
+			var o5 = obj(ctx.id)
+			o5.uses[key2] = int(o5.uses.get(key2, 0)) + 1
+			if int(o5.uses[key2]) == 4:
+				s.delayed.append({"when": "next_end", "turn": s.turn, "p": ctx.p, "id": ctx.id, "effects": [{"op": "sacrifice_self"}], "that": ""})
+				_log("%s will be sacrificed at the end of the turn." % src_name)
+		"wind_up":   # Clockwork Beast / Avian: up to X counters, never more than the maximum
+			var o6 = obj(ctx.id)
+			if o6.zone == "battlefield":
+				var cur2 = int(o6.ctr.get(e.kind, 0))
+				var add2: int = clampi(int(ctx.x), 0, max(0, int(e.max) - cur2))
+				o6.ctr[e.kind] = cur2 + add2
+				_log("%s gets %d %s counter%s." % [src_name, add2, e.kind, "" if add2 == 1 else "s"])
+		"berserk":
+			for r in _refs(e.what, ctx, tg):
+				if r.kind == "obj" and is_creature(r.id):
+					var o7 = obj(r.id)
+					o7.temp.p += max(0, power(r.id))
+					o7.temp.kw.append("trample")
+					s.delayed.append({"when": "next_end", "turn": s.turn, "p": ctx.p, "id": ctx.id, "that": r.id,
+						"effects": [{"op": "destroy", "what": {"ref": "that_creature"}, "if_attacked": true}]})
+		"extra_combat":   # Relentless Assault
+			for id in s.players[ctx.p].battlefield:
+				if is_creature(id) and int(obj(id).get("attacked_turn", -1)) == s.turn:
+					obj(id).tapped = false
+			s["extra_combats"] = int(s.get("extra_combats", 0)) + 1
+			_log("%s: there's an additional combat phase after this main phase." % src_name)
+		"earthbind":
+			var a3: String = obj(ctx.id).attached
+			if a3 != "" and s.objects.has(a3) and obj(a3).zone == "battlefield" and has_kw(a3, "flying"):
+				deal_damage(ctx.id, {"kind": "obj", "id": a3}, 2, false)
+				obj(ctx.id)["earthbind"] = true
+		"add_mana_sac":   # Sacrifice: mana equal to the sacrificed creature's mana value
+			var nb = int(s.get("last_sac_mv", 0))
+			s.players[ctx.p].pool[e.color] += nb
+			_log("%s: %s adds %s." % [src_name, s.players[ctx.p].name, ("{%s}" % e.color).repeat(nb) if nb > 0 else "nothing"])
+		"kw_until":       # Erhnam Djinn: "… gains forestwalk until your next upkeep"
+			for r in _refs(e.what, ctx, tg):
+				if r.kind == "obj":
+					var ku: Dictionary = obj(r.id).get("kw_until", {})
+					ku[e.kw] = s.turn + 2
+					obj(r.id)["kw_until"] = ku
+					_log("%s: %s gains %s until %s's next upkeep." % [src_name, cname(r.id), e.kw, s.players[ctx.p].name])
+		"puzzle":         # Teferi's Puzzle Box
+			for r in _refs(e.who, ctx, tg):
+				var q3 = int(r.p)
+				var hand5: Array = s.players[q3].hand.duplicate()
+				_shuffle(hand5)
+				for id in hand5:
+					move(id, "library", q3, false)
+				draw(q3, hand5.size())
+				_log("%s: %s puts %d card%s on the bottom and draws as many." % [src_name, s.players[q3].name, hand5.size(), "" if hand5.size() == 1 else "s"])
+		"return_self_hand":
+			if obj(ctx.id).zone == "graveyard":
+				move(ctx.id, "hand", ctx.p)
+				_log("%s returns from the graveyard to %s's hand." % [src_name, s.players[ctx.p].name])
+		"animate_self":   # Mishra's Factory
+			if obj(ctx.id).zone == "battlefield":
+				obj(ctx.id).temp["anim"] = {"p": e.p, "t": e.t, "sub": e.get("sub", ""), "artifact": e.get("artifact", false)}
+				_log("%s becomes a %d/%d creature until end of turn." % [src_name, e.p, e.t])
 		_:
 			_log("(%s: effect %s isn't supported yet)" % [src_name, e.op])
 
@@ -2014,12 +2595,26 @@ func deal_damage(src: String, r: Dictionary, n: int, combat: bool) -> int:
 		o.dmg += n
 		if s.objects.has(src) and has_kw(src, "deathtouch"):
 			o.dt = true
+		if s.objects.has(src):
+			var hb: Dictionary = o.get("hit_by", {})
+			hb[src] = s.turn
+			o["hit_by"] = hb
+		_trigger_self(id, "dealt_damage", {"amount": n})
+	if r.kind == "player" and _watched("you_dealt"):
+		for x in s.players[int(r.p)].battlefield:
+			_trigger_self(x, "you_dealt", {"amount": n})
 	if s.objects.has(src) and has_kw(src, "lifelink"):
 		s.players[obj(src).ctl].life += n
 	if s.objects.has(src) and obj(src).zone == "battlefield":
 		if r.kind == "player":
 			_trigger_self(src, "dmg_player", {"that_player": int(r.p)})
+			if int(r.p) != obj(src).ctl:
+				obj(src)["dealt_opp_turn"] = s.turn
 		_trigger_self(src, "dmg_any", {"amount": n})
+		if _watched("enchanted_dmg"):
+			for au in battlefield():
+				if obj(au).attached == src:
+					_trigger_self(au, "enchanted_dmg", {"amount": n})
 	if not combat:
 		_log("%s deals %d damage to %s." % [cname(src), n, target_name(r)])
 	return n
@@ -2033,7 +2628,7 @@ func destroy(id: String, no_regen: bool = false) -> void:
 		return
 	if o.regen > 0 and not no_regen and int(o.get("no_regen_turn", -1)) != s.turn:
 		o.regen -= 1
-		o.tapped = true
+		tap_obj(id)
 		o.dmg = 0
 		o.dt = false
 		_remove_from_combat(id)
@@ -2052,7 +2647,7 @@ func can_attack(id: String) -> String:
 		return "It's tapped."
 	if o.sick and not has_kw(id, "haste"):
 		return "It has summoning sickness."
-	if (has_kw(id, "defender") and not "attack_defender" in o.temp.get("flags", [])) or _has_static(id, "cant_attack") or _aura_has(id, "aura_pacify") or _aura_has(id, "aura_cant_attack"):
+	if (has_kw(id, "defender") and not "attack_defender" in o.temp.get("flags", []) and not _aura_has(id, "aura_attack_defender")) or _has_static(id, "cant_attack") or _aura_has(id, "aura_pacify") or _aura_has(id, "aura_cant_attack"):
 		return "It can't attack."
 	for st in abil_of(id).statics:
 		if st.kind == "attack_unless_no_big":
@@ -2119,6 +2714,21 @@ func can_block(b: String, a: String) -> String:
 			return "Landwalk: the defending player controls a %s." % k.trim_suffix("walk")
 	if protected_from(a, b):
 		return "Protection: it can't be blocked by that creature."
+	if has_kw(a, "fear") and not (is_type(b, "Artifact") or "B" in colors(b)):
+		return "Fear: only artifact or black creatures can block it."
+	var only: Array = []
+	for st in abil_of(a).statics:
+		if st.kind == "block_only":
+			only.append(st)
+	for au in battlefield():
+		if obj(au).attached == a:
+			for st in abil_of(au).statics:
+				if st.kind == "aura_block_only":
+					only.append(st)
+	for st in only:
+		var ok_b = (st.get("walls", false) and is_type(b, "Wall")) or (st.get("flyers", false) and has_kw(b, "flying"))
+		if not ok_b:
+			return "It can't be blocked except by %s." % ("walls and/or creatures with flying" if st.get("flyers", false) else "walls")
 	for st in abil_of(a).statics:
 		if st.kind == "cant_be_blocked_by" and matches(b, st.filter, obj(a).ctl, a):
 			return "It can't be blocked by that creature."
@@ -2150,8 +2760,9 @@ func _do_attack(p: int, m: Dictionary) -> Dictionary:
 				s.combat.band_of[id] = bi
 			_log("%s attack as a band." % " and ".join(bands[bi].map(func(x): return cname(x))))
 	for id in ids:
+		obj(id)["attacked_turn"] = s.turn
 		if not has_kw(id, "vigilance"):
-			obj(id).tapped = true
+			tap_obj(id)
 	if ids.is_empty():
 		_log("%s doesn't attack." % s.players[p].name)
 	else:
@@ -2345,6 +2956,9 @@ func _combat_damage() -> void:
 				events.append([b, {"kind": "obj", "id": a}, pw])
 		var lines = []
 		for ev in events:
+			# Gaseous Form: no combat damage to or from the enchanted creature
+			if _aura_has(ev[0], "aura_no_combat_dmg") or (ev[1].kind == "obj" and _aura_has(ev[1].id, "aura_no_combat_dmg")):
+				continue
 			var dealt = deal_damage(ev[0], ev[1], ev[2], true)
 			if dealt > 0:
 				lines.append("%s deals %d to %s" % [cname(ev[0]), dealt, target_name(ev[1])])
@@ -2445,8 +3059,14 @@ func _chosen_split(src: String, n: int, ids: Array, pending: Dictionary) -> Arra
 func _next_step() -> void:
 	for p in 2:
 		s.players[p].pool = Mana.empty_pool()
+	if s.step == "main2" and int(s.get("extra_combats", 0)) > 0:
+		s.extra_combats = int(s.extra_combats) - 1
+		_log("Additional combat phase.")
+		_enter_step("begin_combat")
+		return
 	var i = STEPS.find(s.step) + 1
 	if i >= STEPS.size():
+		s["extra_combats"] = 0
 		s.active = opp(s.active)
 		s.turn += 1
 		_log("— Turn %d: %s —" % [s.turn, s.players[s.active].name])
@@ -2463,11 +3083,27 @@ func _enter_step(step: String) -> void:
 	match step:
 		"untap":
 			_phase(a)
+			# Power Surge counts the lands that were untapped as the turn began
+			var us: Dictionary = s.get("untapped_start", {})
+			us[str(a)] = s.players[a].battlefield.filter(func(x): return is_type(x, "Land") and not obj(x).tapped).size()
+			s["untapped_start"] = us
+			var stasis = battlefield().any(func(x): return _has_static(x, "skip_untap"))
+			var lim = _untap_limits()
+			var used = {"land": 0, "creature": 0}
 			for id in s.players[a].battlefield:
 				var o = obj(id)
 				o.sick = false
+				if stasis:
+					continue
 				if o.tapped and not _has_static(id, "no_untap") and not _aura_has(id, "aura_no_untap") and not _counter_lock(id) and not _kw_untap_lock(id):
+					var kind = "land" if is_type(id, "Land") else ("creature" if is_type(id, "Creature") else "")
+					if kind != "" and lim.has(kind):
+						if used[kind] >= int(lim[kind]):
+							continue
+						used[kind] += 1
 					o.tapped = false
+			if stasis:
+				_log("%s skips their untap step (Stasis)." % s.players[a].name)
 			s.players[a].lands_played = 0
 			_next_step()
 		"upkeep":
@@ -2493,6 +3129,7 @@ func _enter_step(step: String) -> void:
 			for id in battlefield():
 				if obj(id).ctl == a:
 					_trigger_self(id, "your_draw")
+				_trigger_self(id, "each_draw", {"that_player": a})
 		"begin_combat":
 			var any = false
 			for id in s.players[a].battlefield:
@@ -2515,6 +3152,8 @@ func _enter_step(step: String) -> void:
 				_combat_damage()
 		"end_combat":
 			_fire_delayed("end_combat")
+			for id in battlefield():
+				_trigger_self(id, "end_combat")
 		"main2":
 			s.combat = {}
 		"end":
@@ -2562,6 +3201,8 @@ func _cleanup() -> void:
 
 
 func hand_limit(p: int) -> int:
+	if s.players[p].battlefield.any(func(x): return _has_static(x, "no_max_hand")):
+		return 999
 	var n = 7
 	for id in battlefield():
 		for st in abil_of(id).statics:
@@ -2575,6 +3216,9 @@ func discard_card(id: String) -> void:
 	var p: int = obj(id).owner
 	if s.players[p].battlefield.any(func(x): return _has_static(x, "discard_exile")):
 		move(id, "exile")
+	elif s.players[p].battlefield.any(func(x): return _has_static(x, "leng")):
+		move(id, "library", p)       # Library of Leng: onto the library instead
+		_log("%s puts the discarded card on top of their library (Library of Leng)." % s.players[p].name)
 	else:
 		move(id, "graveyard")
 
@@ -2648,9 +3292,11 @@ func _phase_in(id: String) -> void:
 	s.players[o2.ctl].battlefield.append(id)
 	o2.zone = "battlefield"
 	_log("%s phases in." % cname(id))
+	_recount_fx()
 
 
-# "creatures with flying don't untap during their controllers' untap steps" (Energy Storm, Blizzard)
+# "creatures with flying don't untap during their controllers' untap steps" (Energy Storm, Blizzard),
+# "creatures with power 3 or greater don't untap …" (Meekstone)
 func _kw_untap_lock(id: String) -> bool:
 	if not is_creature(id):
 		return false
@@ -2658,7 +3304,19 @@ func _kw_untap_lock(id: String) -> bool:
 		for st in abil_of(src).statics:
 			if st.kind == "no_untap_kw" and has_kw(id, st.kw):
 				return true
+			if st.kind == "no_untap_filter" and matches(id, st.filter, obj(id).ctl, src):
+				return true
 	return false
+
+
+# Winter Orb (while untapped): one land; Smoke: one creature.
+func _untap_limits() -> Dictionary:
+	var out = {}
+	for src in battlefield():
+		for st in abil_of(src).statics:
+			if st.kind == "untap_limit" and not (st.get("if_untapped", false) and obj(src).tapped):
+				out[st.type] = min(int(out.get(st.type, 99)), int(st.n))
+	return out
 
 
 func _counter_lock(id: String) -> bool:
@@ -2682,7 +3340,48 @@ func _fire_delayed(when: String) -> void:
 func _trigger_self(id: String, event: String, extra: Dictionary = {}) -> void:
 	for ab in abil_of(id).abilities:
 		if ab.kind == "triggered" and ab.event == event:
+			if ab.has("if") and not _if_holds(ab["if"], id):
+				continue
 			_queue_trigger(id, ab.effects, ab.optional, event, -1, extra)
+
+
+# Triggers on every permanent watching for something that happened elsewhere ("whenever a land enters",
+# "whenever a creature dies", "whenever an opponent draws a card" …). f_id: the object the trigger's
+# filter is checked against; opp_of: only permanents controlled by an opponent of that player.
+func _fire_all(event: String, extra: Dictionary, f_id: String = "", opp_of: int = -1) -> void:
+	if not _watched(event):
+		return
+	for src in battlefield():
+		if opp_of >= 0 and obj(src).ctl == opp_of:
+			continue
+		for ab in abil_of(src).abilities:
+			if ab.kind != "triggered" or ab.event != event:
+				continue
+			if ab.has("filter") and f_id != "" and not matches(f_id, ab.filter, obj(src).ctl, src):
+				continue
+			if ab.has("if") and not _if_holds(ab["if"], src):
+				continue
+			_queue_trigger(src, ab.effects, ab.optional, event, -1, extra)
+
+
+# Intervening "if" clauses: "if self is tapped", "if no creatures are on the battlefield" …
+func _if_holds(c: Dictionary, id: String) -> bool:
+	var o = obj(id)
+	match String(c.kind):
+		"tapped": return o.tapped
+		"untapped": return not o.tapped
+		"no_creatures": return not battlefield().any(func(x): return is_creature(x))
+		"no_counter": return int(o.ctr.get(c.counter, 0)) == 0
+		"has_counter": return int(o.ctr.get(c.counter, 0)) > 0
+		"opp_more_lands":
+			var mine = s.players[o.ctl].battlefield.filter(func(x): return is_type(x, "Land")).size()
+			var theirs = s.players[opp(o.ctl)].battlefield.filter(func(x): return is_type(x, "Land")).size()
+			return theirs > mine
+		"attacked_or_blocked":
+			return not s.combat.is_empty() and (id in s.combat.get("attackers", []) or s.combat.get("blocks", {}).has(id))
+		"dealt_opp": return int(o.get("dealt_opp_turn", -1)) == s.turn
+		"didnt_attack": return int(o.get("attacked_turn", -1)) != s.turn and int(o.get("ctl_turn", -1)) != s.turn
+	return true
 
 
 func _queue_trigger(id: String, effects: Array, optional: bool, why: String, p: int = -1, extra: Dictionary = {}) -> void:
@@ -2781,8 +3480,19 @@ func _do_answer(p: int, m: Dictionary) -> Dictionary:
 					_shuffle(s.players[int(q.lib_p)].library)
 					_log("%s's library is shuffled." % s.players[int(q.lib_p)].name)
 			elif q.get("set", "") == "tapped":
-				obj(q.id).tapped = ch == "tap"
+				if ch == "tap":
+					tap_obj(q.id)
+				else:
+					obj(q.id).tapped = false
 				_log("%s %ss %s." % [s.players[p].name, ch, cname(q.id)])
+			elif q.get("set", "") == "land_type":
+				obj(q.id)["chosen_land"] = ch
+				_recount_fx()
+				_log("%s chooses %s for %s." % [s.players[p].name, ch, cname(q.id)])
+			elif q.get("set", "") == "swap":
+				var sp2 = ch.split(">")
+				obj(q.id)["swap"] = {"from": sp2[0], "to": sp2[1], "cu": false}
+				_log("%s changes %s's text: %s becomes %s." % [s.players[p].name, cname(q.id), sp2[0], sp2[1]])
 			elif s.objects.has(q.id):
 				obj(q.id)["chosen_color"] = ch
 				_log("%s chooses %s for %s." % [s.players[p].name, COLOR_NAME.get(ch, ch), cname(q.id)])
@@ -2872,7 +3582,7 @@ func _do_answer(p: int, m: Dictionary) -> Dictionary:
 					var cid: String = ids2[0]
 					var sp: String = q.spell
 					move(cid, "battlefield", p)
-					obj(cid).tapped = true
+					obj(cid).tapped = not q.get("untapped", false)
 					move(sp, "battlefield", p)
 					obj(sp).attached = cid
 					_log("%s returns %s to the battlefield tapped with %s." % [s.players[p].name, cname(cid), cname(sp)])
@@ -2880,7 +3590,32 @@ func _do_answer(p: int, m: Dictionary) -> Dictionary:
 					s.shields.append({"src": ids2[0], "to": q.to, "turn": s.turn, "half": q.half, "owner": p, "gain": false,
 						"redirect": q.get("redirect", false), "keep": q.get("keep", false), "echo": q.get("echo", null), "spell": q.get("spell", "")})
 					_log("%s chooses %s as the source." % [s.players[p].name, cname(ids2[0])])
+				"clone":
+					var sp3: String = q.spell
+					if not ids2.is_empty():
+						obj(sp3)["orig"] = obj(sp3).card
+						obj(sp3).card = obj(ids2[0]).card
+						_log("%s enters as a copy of %s." % [obj(sp3).orig, cname(ids2[0])])
+					move(sp3, "battlefield", p)
+				"coerce":
+					var who5: int = obj(ids2[0]).owner
+					discard_card(ids2[0])
+					_log("%s discards %s." % [s.players[who5].name, cname(ids2[0])])
+				"impulse":
+					move(ids2[0], "hand", p)
+					for id in q.ids:
+						if id != ids2[0]:
+							move(id, "library", p, false)
+					_log("%s puts a card into their hand and %d on the bottom of their library." % [s.players[p].name, q.ids.size() - 1])
 				"tutor", "raise":
+					if q.slot == "tutor" and q.get("to", "") == "top":
+						_shuffle(s.players[p].library)
+						for id in ids2:
+							move(id, "library", p)
+						_log("%s puts a card on top of their library." % s.players[p].name)
+						if q.has("rest") and not ids2.is_empty():
+							q.rest["last"] = ids2[0]
+						ids2 = []
 					for id in ids2:
 						if q.slot == "tutor":
 							move(id, "battlefield" if String(q.to).begins_with("battlefield") else "hand", p)
@@ -2889,7 +3624,7 @@ func _do_answer(p: int, m: Dictionary) -> Dictionary:
 						else:
 							move(id, "battlefield" if q.to == "battlefield" else "hand", p)
 						_log("%s puts %s into %s." % [s.players[p].name, cname(id), "play" if String(q.to).begins_with("battlefield") else "their hand"])
-					if q.slot == "tutor":
+					if q.slot == "tutor" and q.get("to", "") != "top":
 						_shuffle(s.players[p].library)
 					if q.has("rest") and not ids2.is_empty():
 						q.rest["last"] = ids2[0]
@@ -2959,6 +3694,7 @@ func _sba() -> bool:
 			s.players[want].battlefield.append(id)
 			oc.ctl = want
 			oc.sick = true
+			oc["ctl_turn"] = s.turn
 			_remove_from_combat(id)
 			_log("%s gains control of %s." % [s.players[want].name, cname(id)])
 			changed = true
