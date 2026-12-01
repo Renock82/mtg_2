@@ -404,3 +404,6 @@ Checked against the log and the seeded draws (seed 4): the critique was right th
 - `export_presets.cfg` ("Windows Desktop", pck beside the exe; data/*.json included; tests/tools/assets excluded), `icon.png` / `icon.ico` (mtg_2's own design: two cards and five coloured pips), `tools/build_exe.sh` (needs the 4.3 Windows release template in ~/.local/share/godot/export_templates/4.3.stable; only windows_release_x86_64*.exe were extracted from the official 4.3 tpz).
 - rcedit isn't used: `tools/patch_exe_icon.py` writes the icon over the template's icon images at identical byte sizes and renames "Godot Engine" to "mtg_2" in the version strings.
 - Install: `mtg_2.exe` + `mtg_2.pck` into `C:\MTG\mtg_2\`. The exe finds C:\MTG one level up (as before), reads `override.cfg` beside itself, and the oak photo from `assets/table.jpg` beside itself. Saves stay in %APPDATA%\Godot\app_userdata\mtg_2.
+
+## GitHub (30 Nov 2026)
+Private repository **github.com/Renock82/mtg_2**, branch `main`. The project folder is the clone (remote `origin`). `.gitignore` keeps out `.godot/`, `build/`, `override.cfg`, `exports/`, `.env` and the personal pictures in `assets/` (the oak table photo). Commit after each piece of work and push with `git push`.
