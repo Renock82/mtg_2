@@ -1,0 +1,12 @@
+# Godot's editor cache and build output
+.godot/
+build/
+*.tmp
+# per-machine settings (graphics engine choice)
+override.cfg
+# personal pictures stay on the PC, never in the repo (the oak table photo)
+assets/*.jpg
+assets/*.png
+# CSV exports and anything with keys
+exports/
+.env

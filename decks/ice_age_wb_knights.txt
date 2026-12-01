@@ -1,0 +1,21 @@
+// Kjeldoran Knights (White-Black), Ice Age, 65 cards
+4 Kjeldoran Warrior
+4 Order of the White Shield
+4 Knight of Stromgald
+3 Kjeldoran Knight
+3 Kjeldoran Skyknight
+2 Legions of Lim-Dûl
+2 Hyalopterous Lemure
+2 Abyssal Specter
+2 Kjeldoran Skycaptain
+4 Dark Banishing
+2 Dark Ritual
+2 Lightning Blow
+2 Rally
+1 Death Ward
+1 Circle of Protection: Red
+1 Armor of Faith
+10 Plains
+3 Snow-Covered Plains
+10 Swamp
+3 Snow-Covered Swamp

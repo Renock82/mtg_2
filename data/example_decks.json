@@ -1,0 +1,100 @@
+[
+{
+"name": "Kjeldoran Protectors (Mono-White)",
+"main": {
+"Kjeldoran Warrior": 4,
+"Kjeldoran Guard": 4,
+"Kjeldoran Knight": 3,
+"Order of the White Shield": 3,
+"Kjeldoran Skyknight": 3,
+"Blinking Spirit": 2,
+"Kjeldoran Elite Guard": 1,
+"Swords to Plowshares": 4,
+"Circle of Protection: Red": 3,
+"Circle of Protection: Black": 2,
+"Disenchant": 2,
+"Heal": 2,
+"Rally": 2,
+"Sacred Boon": 1,
+"Snow-Covered Plains": 24
+}
+},
+{
+"name": "Snow Control (Mono-Blue)",
+"main": {
+"Glacial Wall": 3,
+"Silver Erne": 2,
+"Balduvian Shaman": 2,
+"Polar Kraken": 1,
+"Brainstorm": 4,
+"Counterspell": 4,
+"Mystic Remora": 3,
+"Hydroblast": 3,
+"Portent": 3,
+"Binding Grasp": 3,
+"Word of Undoing": 2,
+"Power Sink": 2,
+"Clairvoyance": 2,
+"Ray of Erasure": 2,
+"Snow-Covered Island": 24
+}
+},
+{
+"name": "Necro Knights (Mono-Black)",
+"main": {
+"Knight of Stromgald": 4,
+"Abyssal Specter": 3,
+"Ashen Ghoul": 3,
+"Moor Fiend": 2,
+"Drift of the Dead": 2,
+"Kjeldoran Dead": 2,
+"Necropotence": 3,
+"Dark Ritual": 4,
+"Dark Banishing": 3,
+"Demonic Consultation": 3,
+"Dance of the Dead": 2,
+"Soul Burn": 2,
+"Icequake": 2,
+"Pox": 1,
+"Snow-Covered Swamp": 24
+}
+},
+{
+"name": "Incinerate Burn (Mono-Red)",
+"main": {
+"Balduvian Barbarians": 4,
+"Goblin Ski Patrol": 3,
+"Márton Stromgald": 3,
+"Karplusan Yeti": 3,
+"Orcish Lumberjack": 3,
+"Incinerate": 4,
+"Pyroclasm": 3,
+"Pyroblast": 3,
+"Lava Burst": 3,
+"Jokulhaups": 2,
+"Shatter": 2,
+"Stone Rain": 3,
+"Snow-Covered Mountain": 24
+}
+},
+{
+"name": "Fyndhorn Ramp (Mono-Green)",
+"main": {
+"Fyndhorn Elves": 4,
+"Fyndhorn Elder": 3,
+"Balduvian Bears": 3,
+"Scaled Wurm": 3,
+"Shambling Strider": 2,
+"Woolly Spider": 2,
+"Tarpan": 2,
+"Folk of the Pines": 1,
+"Nature's Lore": 4,
+"Wild Growth": 3,
+"Giant Growth": 3,
+"Hurricane": 2,
+"Lure": 2,
+"Regeneration": 2,
+"Snow-Covered Forest": 24
+}
+}
+]
