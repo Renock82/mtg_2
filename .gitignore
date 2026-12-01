@@ -10,3 +10,12 @@ assets/*.png
 # CSV exports and anything with keys
 exports/
 .env
+# Godot export secrets (signing keys, passwords) — Godot keeps them here
+export_credentials.cfg
+# Python leftovers from the tools/ scripts
+__pycache__/
+*.pyc
+# operating-system clutter
+Thumbs.db
+desktop.ini
+.DS_Store
