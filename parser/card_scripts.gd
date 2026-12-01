@@ -19,7 +19,7 @@ static func _act(mana: String, effects: Array, more: Dictionary = {}) -> Diction
 	var ab = {"kind": "activated", "cost": {"life": 0, "mana": mana, "sac_self": false, "tap": false},
 		"effects": effects, "limit": 0, "mana": false, "sorcery": false}
 	for k in more:
-		if k in ["tap", "life", "sac"]:
+		if k in ["tap", "life", "sac", "sac_self"]:
 			ab.cost[k] = more[k]
 		else:
 			ab[k] = more[k]
@@ -309,4 +309,67 @@ static func lookup(line: String):
 			return {"abilities": [_trig("your_upkeep", [{"op": "kw_until", "kw": "forestwalk", "what": _tgt(["creature"], {"not_types": ["wall"], "controller": "opp"})}])]}
 		"return all artifacts target player owns to their hand.":
 			return {"spell": [{"op": "bounce_owned", "type": "Artifact", "who": {"kind": "player", "target": true}}]}
+		# ================================================================ Ice Age / Mirage commons
+		"self can't be blocked by more than one creature.":
+			return {"statics": [{"kind": "max_one_blocker"}]}
+		"self can't block black creatures.":
+			return {"statics": [{"kind": "cant_block_color", "color": "B"}]}
+		"self can't be blocked by creatures with power 2 or greater as long as defending player controls a snow land.":
+			return {"statics": [{"kind": "cant_be_blocked_by", "filter": _f(["creature"], {"power_ge": 2}), "if_def_snow": true}]}
+		"enchanted creature gets +3/+0 and can only attack alone.":
+			return {"statics": [{"kind": "aura_pump", "p": 3, "t": 0, "kw": []}, {"kind": "aura_attack_alone"}]}
+		"enchanted creature gets +3/-1 and is black.":
+			return {"statics": [{"kind": "aura_pump", "p": 3, "t": -1, "kw": []}, {"kind": "aura_color", "color": "B"}]}
+		"prevent all combat damage that would be dealt by target attacking creature this turn.":
+			return {"spell": [{"op": "flag", "flag": "no_combat_dmg_by", "what": _tgt(["creature"], {"attacking": true})}]}
+		"untap target attacking creature. prevent all combat damage that would be dealt to and dealt by that creature this turn.":
+			return {"spell": [{"op": "untap", "what": _tgt(["creature"], {"attacking": true})},
+				{"op": "flag", "flag": "no_combat_dmg", "what": {"ref": "target_obj"}}]}
+		"untap target nonattacking creature. it gets +1/+3 until end of turn.":
+			return {"spell": [{"op": "untap", "what": _tgt(["creature"], {"not_attacking": true})},
+				{"op": "pump", "p": 1, "t": 3, "kw": [], "what": {"ref": "target_obj"}}]}
+		"self deals 1 damage to target player or planeswalker. you gain 1 life.":
+			return {"spell": [{"op": "damage", "amount": 1, "to": {"kind": "player", "target": true}}, {"op": "gain_life", "amount": 1, "who": _you()}]}
+		"destroy all enchantments or all nonwhite enchantments.":
+			return {"set": {"modes": [[{"op": "destroy", "what": {"ref": "each", "filter": _f(["enchantment"])}}],
+				[{"op": "destroy", "what": {"ref": "each", "filter": _f(["enchantment"], {"not_colors": ["W"]})}}]]}}
+		"{3}{u}{u}: counter target enchantment spell.":
+			return {"abilities": [_act("{3}{U}{U}", [{"op": "counter", "what": {"kind": "spell", "spell_type": "Enchantment", "target": true}}])]}
+		"{r}, sacrifice self: it deals 2 damage to target creature it's blocking.":
+			return {"abilities": [_act("{R}", [{"op": "damage", "amount": 2, "to": _tgt(["creature"], {"blocked_by_src": true})}], {"sac_self": true})]}
+		"{b}, sacrifice self: destroy target creature self is blocking.":
+			return {"abilities": [_act("{B}", [{"op": "destroy", "what": _tgt(["creature"], {"blocked_by_src": true})}], {"sac_self": true})]}
+		"{b}, sacrifice self: destroy target creature blocking it.":
+			return {"abilities": [_act("{B}", [{"op": "destroy", "what": _tgt(["creature"], {"blocking_src": true})}], {"sac_self": true})]}
+		"destroy target artifact. you gain life equal to its mana value.":
+			return {"spell": [{"op": "destroy", "what": _tgt(["artifact"])}, {"op": "gain_life", "amount": {"target_mv": true}, "who": _you()}]}
+		"{r}: self gets +1/+0 until end of turn. sacrifice self at the beginning of the next end step.":
+			return {"abilities": [_act("{R}", [{"op": "pump", "p": 1, "t": 0, "kw": [], "what": {"ref": "self"}},
+				{"op": "delayed", "when": "next_end", "effects": [{"op": "sacrifice_self"}]}])]}
+		"{2}: self becomes colorless until end of turn.":
+			return {"abilities": [_act("{2}", [{"op": "color_until", "color": "", "what": {"ref": "self"}}])]}
+		"target artifact, creature, or land phases out.":
+			return {"spell": [{"op": "phase_out", "what": _tgt(["artifact", "creature", "land"])}]}
+		"• return target aura attached to a creature to its owner's hand.":
+			return {"mode": [{"op": "bounce", "what": _tgt(["aura"], {"on_creature": true})}]}
+		"whenever self blocks or becomes blocked by a creature, that creature can't be regenerated this turn.":
+			return {"abilities": [_trig("block_pair", [{"op": "no_regen", "what": {"ref": "that_creature"}}], false, {"filter": _f(["creature"])})]}
+		"{r}{r}, {t}: target creature can't be regenerated this turn.":
+			return {"abilities": [_act("{R}{R}", [{"op": "no_regen", "what": _tgt(["creature"])}], {"tap": true})]}
+		"{t}: prevent the next 1 damage that would be dealt to any target this turn. if it's a green creature, prevent the next 2 damage instead.":
+			return {"abilities": [_act("", [{"op": "prevent", "amount": 1, "bonus_color": "G", "bonus_amount": 2, "to": _any()}], {"tap": true})]}
+		"{r}, {t}: destroy target artifact. that artifact deals damage equal to its mana value to self.":
+			return {"abilities": [_act("{R}", [{"op": "tinker", "what": _tgt(["artifact"])}], {"tap": true})]}
+		"destroy target non-swamp land. if that land was nonbasic, self deals 2 damage to the land's controller.":
+			return {"spell": [{"op": "destroy", "what": _tgt(["land"], {"not_types": ["swamp"]})},
+				{"op": "damage", "amount": 2, "to": {"ref": "target_controller"}, "if_target_nonbasic": true}]}
+		"whenever enchanted creature is dealt damage, self deals that much damage to that creature's controller.":
+			return {"abilities": [_trig("enchanted_dealt", [{"op": "damage", "amount": {"that_much": true}, "to": {"ref": "that_player"}}])]}
+		"whenever enchanted creature becomes tapped, self deals 3 damage to that creature's controller unless that player pays {3}.":
+			return {"abilities": [_trig("enchanted_tapped", [{"op": "unless", "payer": {"ref": "that_player"}, "cost": {"mana": "{3}", "life": 0},
+				"else": [{"op": "damage", "amount": 3, "to": {"ref": "that_player"}}]}])]}
+		"{t}, sacrifice self: self deals 1 damage to each creature and each player. if you control a snow swamp, self deals 2 damage to each creature and each player instead.":
+			return {"abilities": [_act("", [{"op": "damage", "amount": {"if_snow_swamp": [1, 2]}, "to": {"ref": "each", "filter": _f(["creature"]), "players": true}}], {"tap": true, "sac_self": true})]}
+		"whenever self attacks, it gets +1/+0 until end of turn for each other attacking self.":
+			return {"abilities": [_trig("attacks", [{"op": "pump", "p": {"other_attacking_named": 1}, "t": 0, "kw": [], "what": {"ref": "self"}}])]}
 	return null

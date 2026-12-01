@@ -9,7 +9,7 @@ const NUMBERS := {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "f
 const COLOR_WORDS := {"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"}
 const TYPE_WORDS := ["creature", "artifact", "enchantment", "land", "permanent", "spell", "player", "opponent"]
 const SIMPLE_KEYWORDS := ["flying", "first strike", "double strike", "trample", "vigilance", "reach",
-	"haste", "defender", "deathtouch", "lifelink", "shroud", "hexproof", "indestructible", "fear"]
+	"haste", "defender", "deathtouch", "lifelink", "shroud", "hexproof", "indestructible", "fear", "menace"]
 
 static var _re_cache := {}
 static var _ctypes := {}     # creature types (kobold, merfolk, zombie …), from data/creature_types.json

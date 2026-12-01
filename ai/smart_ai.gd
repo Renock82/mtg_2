@@ -31,7 +31,7 @@ static func choose(g, p: int) -> Dictionary:
 		"attack":
 			return _attack(g, p)
 		"block":
-			return {"t": "block", "blocks": _blocks(g, p)}
+			return {"t": "block", "blocks": g.legal_blocks(_blocks(g, p))}
 		"discard", "mulligan":
 			return Simple.choose(g, p)
 	return _priority(g, p)
@@ -444,6 +444,7 @@ static func _attack(g, p: int) -> Dictionary:
 		if v > best_v + 0.01:
 			best_v = v
 			best = ids
+	best = g.legal_attackers(best)
 	return {"t": "attack", "ids": best, "bands": g.default_bands(best)}
 
 

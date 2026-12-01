@@ -21,7 +21,9 @@ const OPS = ["damage", "destroy", "draw", "gain_life", "lose_life", "pump", "cou
 	# staples round
 	"wheel", "winds", "coerce", "impulse", "exile_gy", "bounce_owned", "balance", "set_color", "text_swap", "whelp",
 	"wind_up", "berserk", "extra_combat", "earthbind", "add_mana_sac", "kw_until", "puzzle", "return_self_hand",
-	"animate_self"]
+	"animate_self",
+	# Ice Age / Mirage commons
+	"no_regen", "color_until", "tinker"]
 const STATICS = ["anthem", "aura_pump", "aura_pacify", "aura_cant_attack", "aura_cant_block", "aura_no_untap",
 	"cant_block", "unblockable", "no_untap", "cant_attack", "cond", "no_untap_kw", "cant_be_blocked_by", "cant_block_power",
 	"attack_needs_land", "sac_no_land", "must_attack", "no_untap_counter", "aura_prevent_chosen", "max_hand", "pt_count",
@@ -30,7 +32,9 @@ const STATICS = ["anthem", "aura_pump", "aura_pacify", "aura_cant_attack", "aura
 	# staples round
 	"no_untap_filter", "untap_limit", "skip_untap", "block_only", "aura_block_only", "aura_attack_defender",
 	"aura_no_combat_dmg", "pt_special", "aura_wolf", "cost_tax", "any_lands", "no_max_hand", "leng",
-	"land_type_all", "land_type_enchanted", "animate_all", "animate_enchanted", "mana_flare", "nop"]
+	"land_type_all", "land_type_enchanted", "animate_all", "animate_enchanted", "mana_flare", "nop",
+	# Ice Age / Mirage commons
+	"max_one_blocker", "cant_block_color", "aura_attack_alone", "aura_color"]
 const EVENTS = ["enters", "dies", "leaves", "your_upkeep", "each_upkeep", "opp_upkeep", "enchanted_upkeep",
 	"your_draw", "your_end", "each_end", "attacks_or_blocks", "attacks", "blocks", "becomes_blocked",
 	"blocks_or_blocked", "block_pair", "unblocked", "combat_damage_player", "dmg_player", "dmg_any", "cast",
@@ -38,7 +42,9 @@ const EVENTS = ["enters", "dies", "leaves", "your_upkeep", "each_upkeep", "opp_u
 	# staples round
 	"each_draw", "tapped", "enchanted_tapped", "land_tapped", "land_mana", "dealt_damage", "enchanted_dmg",
 	"enchanted_dies", "end_combat", "damaged_dies", "creature_dies", "land_dies", "land_enters", "opp_draws",
-	"extra_land", "you_dealt"]
+	"extra_land", "you_dealt",
+	# Ice Age / Mirage commons
+	"enchanted_dealt"]
 # statics that change what other permanents are (land types, animation): tracked in s.fx so the
 # common lookups (type_line, power) only look for them while one is on the battlefield
 const FX_LAND = ["land_type_all", "land_type_enchanted"]
@@ -363,8 +369,16 @@ func is_land_card(name: String) -> bool:
 
 func colors(id: String) -> Array:
 	var o: Dictionary = s.objects[id]
+	if o.temp.has("color"):
+		return o.temp.color          # Raging Spirit: colorless until end of turn
 	if o.has("color_set"):
 		return o.color_set           # the Laces
+	if o.zone == "battlefield" and _aura_has(id, "aura_color"):
+		for au in battlefield():
+			if obj(au).attached == id:
+				for st in abil_of(au).statics:
+					if st.kind == "aura_color":
+						return [st.color]  # Grave Servitude: is black
 	if int(s.get("fx_anim", 0)) > 0:
 		var an = _anim(id)
 		if String(an.get("color", "")) != "":
@@ -706,6 +720,10 @@ func _remove_from_combat(id: String) -> void:
 	if c.is_empty():
 		return
 	c.attackers.erase(id)
+	if c.get("blocks", {}).has(id):
+		if not c.has("left_blocks"):
+			c["left_blocks"] = {}
+		c.left_blocks[id] = c.blocks[id]
 	c.blocks.erase(id)
 	c.get("band_of", {}).erase(id)
 
@@ -1605,6 +1623,19 @@ func matches(id: String, f: Dictionary, p: int, src: String) -> bool:
 		return false
 	if f.has("power_ge") and power(id) < int(f.power_ge):
 		return false
+	if f.get("not_attacking", false) and att:
+		return false
+	if f.get("blocked_by_src", false):
+		# "target creature self is blocking" (self may already be sacrificed as the cost)
+		var bl = s.combat.get("blocks", {}).get(src, s.combat.get("left_blocks", {}).get(src, "")) if not s.combat.is_empty() else ""
+		if bl != id:
+			return false
+	if f.get("blocking_src", false) and not (blk and s.combat.blocks[id] == src):
+		return false
+	if f.get("on_creature", false):
+		var host: String = o.get("attached", "")
+		if host == "" or not s.objects.has(host) or not is_creature(host):
+			return false
 	if f.get("tough_lt_src_power", false) and src != "" and s.objects.has(src) and toughness(id) >= power(src):
 		return false
 	if f.get("no_cu", false):
@@ -1737,6 +1768,20 @@ func _amount(v, ctx: Dictionary) -> int:
 		return int(s.get("untapped_start", {}).get(str(who_u), 0))
 	if v is Dictionary and v.has("died_turn"):
 		return int(s.get("died", {}).get(str(s.turn), 0))
+	if v is Dictionary and v.has("target_mv"):
+		for t in ctx.targets:
+			if t is Dictionary and t.kind == "obj" and s.objects.has(t.id):
+				return int(card_of(t.id).get("mv", 0))
+		return 0
+	if v is Dictionary and v.has("if_snow_swamp"):
+		var snow_sw = s.players[int(ctx.p)].battlefield.any(func(x): return type_line(x).contains("Snow") and type_line(x).contains("Swamp"))
+		return int(v.if_snow_swamp[1] if snow_sw else v.if_snow_swamp[0])
+	if v is Dictionary and v.has("other_attacking_named"):
+		var nm = 0
+		for a in s.combat.get("attackers", []):
+			if a != ctx.id and cname(a) == cname(ctx.id):
+				nm += 1
+		return int(v.other_attacking_named) * nm
 	if v is Dictionary and v.has("hand_you"):
 		return max(0, s.players[int(ctx.p)].hand.size() - int(v.hand_you))
 	if v is Dictionary:
@@ -1777,6 +1822,11 @@ func _refs(spec: Dictionary, ctx: Dictionary, tg) -> Array:
 			if last != "" and s.objects.has(last):
 				return [{"kind": "obj", "id": last}] if obj(last).zone == "battlefield" else []
 			return [{"kind": "obj", "id": ctx.id}] if obj(ctx.id).zone == "battlefield" else []
+		"target_obj":      # "untap target creature. it gets +1/+3": the creature targeted earlier
+			for t0 in ctx.targets:
+				if t0 is Dictionary and t0.kind == "obj" and s.objects.has(t0.id) and obj(t0.id).zone == "battlefield":
+					return [{"kind": "obj", "id": t0.id}]
+			return []
 		"that_creature":
 			var t: String = ctx.get("that", "")
 			return [{"kind": "obj", "id": t}] if t != "" and s.objects.has(t) and obj(t).zone == "battlefield" else []
@@ -1811,6 +1861,13 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 					if t is Dictionary and t.kind == "obj" and s.objects.has(t.id) and is_type(t.id, "Snow"):
 						snowy = true
 				if not snowy:
+					return
+			if e.get("if_target_nonbasic", false):
+				var nb2 = false
+				for t in ctx.targets:
+					if t is Dictionary and t.kind == "obj" and s.objects.has(t.id) and not type_line(t.id).contains("Basic"):
+						nb2 = true
+				if not nb2:
 					return
 			_no_prevent = e.get("no_prevent", false)
 			for r in _refs(e.to, ctx, tg):
@@ -1926,7 +1983,10 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 		"prevent":
 			for r in _refs(e.to, ctx, tg):
 				if r.kind == "obj":
-					obj(r.id).prevent += _amount(e.amount, ctx)
+					var amt: int = _amount(e.amount, ctx)
+					if e.has("bonus_color") and is_creature(r.id) and e.bonus_color in colors(r.id):
+						amt = int(e.bonus_amount)
+					obj(r.id).prevent += amt
 				else:
 					s.players[int(r.p)]["prevent"] = int(s.players[int(r.p)].get("prevent", 0)) + _amount(e.amount, ctx)
 		"discard":
@@ -2100,6 +2160,24 @@ func _apply(e: Dictionary, ctx: Dictionary, tg) -> void:
 					var fl: Array = o4.temp.get("flags", [])
 					fl.append(e.flag)
 					o4.temp["flags"] = fl
+		"no_regen":
+			for r in _refs(e.what, ctx, tg):
+				if r.kind == "obj":
+					obj(r.id)["no_regen_turn"] = s.turn
+					_log("%s: %s can't be regenerated this turn." % [src_name, cname(r.id)])
+		"color_until":
+			for r in _refs(e.what, ctx, tg):
+				if r.kind == "obj":
+					obj(r.id).temp["color"] = [] if String(e.color) == "" else [e.color]
+					_log("%s becomes %s until end of turn." % [cname(r.id), "colorless" if String(e.color) == "" else COLOR_NAME[e.color]])
+		"tinker":         # Goblin Tinkerer: destroy the artifact; it deals damage equal to its mana value to self
+			for r in _refs(e.what, ctx, tg):
+				if r.kind == "obj":
+					var mv_t: int = int(card_of(r.id).get("mv", 0))
+					destroy(r.id)
+					if mv_t > 0 and obj(ctx.id).zone == "battlefield":
+						deal_damage(r.id, {"kind": "obj", "id": ctx.id}, mv_t, false)
+						_sba()
 		"tap_all_lands":
 			var whos = [int(e.get("p", 0))]
 			if e.has("who"):
@@ -2600,6 +2678,10 @@ func deal_damage(src: String, r: Dictionary, n: int, combat: bool) -> int:
 			hb[src] = s.turn
 			o["hit_by"] = hb
 		_trigger_self(id, "dealt_damage", {"amount": n})
+		if _watched("enchanted_dealt"):     # Binding Agony: the enchanted creature is dealt damage
+			for au in battlefield():
+				if obj(au).attached == id:
+					_trigger_self(au, "enchanted_dealt", {"amount": n, "that_player": o.ctl})
 	if r.kind == "player" and _watched("you_dealt"):
 		for x in s.players[int(r.p)].battlefield:
 			_trigger_self(x, "you_dealt", {"amount": n})
@@ -2731,11 +2813,58 @@ func can_block(b: String, a: String) -> String:
 			return "It can't be blocked except by %s." % ("walls and/or creatures with flying" if st.get("flyers", false) else "walls")
 	for st in abil_of(a).statics:
 		if st.kind == "cant_be_blocked_by" and matches(b, st.filter, obj(a).ctl, a):
+			if st.get("if_def_snow", false) and not s.players[ob.ctl].battlefield.any(func(x): return is_type(x, "Land") and type_line(x).contains("Snow")):
+				continue
 			return "It can't be blocked by that creature."
+	for st in abil_of(b).statics:
+		if st.kind == "cant_block_color" and st.color in colors(a):
+			return "It can't block %s creatures." % COLOR_NAME[st.color]
 	for st in abil_of(b).statics:
 		if st.kind == "cant_block_power" and power(a) >= int(st.power) and (not st.has("color") or st.color in colors(a)):
 			return "It can't block creatures with power %d or greater." % st.power
 	return ""
+
+
+# Rules about how many creatures block one attacker: menace (two or more) and
+# "can't be blocked by more than one creature". "" when the blocks are fine.
+func block_set_problem(blocks: Dictionary) -> String:
+	var n = {}
+	for b in blocks:
+		n[blocks[b]] = int(n.get(blocks[b], 0)) + 1
+	for a in n:
+		if n[a] == 1 and has_kw(a, "menace"):
+			return "%s has menace: block it with two or more creatures, or not at all." % cname(a)
+		if n[a] > 1 and _has_static(a, "max_one_blocker"):
+			return "%s can't be blocked by more than one creature." % cname(a)
+	return ""
+
+
+# The same blocks with any that break those rules taken out (for the computer players).
+func legal_blocks(blocks: Dictionary) -> Dictionary:
+	var out: Dictionary = blocks.duplicate()
+	var by = {}
+	for b in out:
+		if not by.has(out[b]):
+			by[out[b]] = []
+		by[out[b]].append(b)
+	for a in by:
+		if by[a].size() == 1 and has_kw(a, "menace"):
+			out.erase(by[a][0])
+		elif by[a].size() > 1 and _has_static(a, "max_one_blocker"):
+			for b in by[a].slice(1):
+				out.erase(b)
+	return out
+
+
+# Attackers without the ones that may only attack alone, when others attack too (Errantry).
+func legal_attackers(ids: Array) -> Array:
+	if ids.size() <= 1:
+		return ids
+	var alone = ids.filter(func(x): return _aura_has(x, "aura_attack_alone"))
+	if alone.is_empty():
+		return ids
+	var rest = ids.filter(func(x): return not (x in alone))
+	return rest if not rest.is_empty() else [alone[0]]
 
 
 func _do_attack(p: int, m: Dictionary) -> Dictionary:
@@ -2746,6 +2875,10 @@ func _do_attack(p: int, m: Dictionary) -> Dictionary:
 		var why = can_attack(id)
 		if why != "":
 			return _no(cname(id) + ": " + why)
+	if ids.size() > 1:
+		for id in ids:
+			if _aura_has(id, "aura_attack_alone"):
+				return _no("%s can only attack alone." % cname(id))
 	for id in s.players[p].battlefield:
 		if _has_static(id, "must_attack") and can_attack(id) == "" and not (id in ids):
 			return _no("%s attacks each combat if able." % cname(id))
@@ -2831,6 +2964,9 @@ func _do_block(p: int, m: Dictionary) -> Dictionary:
 		var why = can_block(b, blocks[b])
 		if why != "":
 			return _no(cname(b) + ": " + why)
+	var why_g = block_set_problem(blocks)
+	if why_g != "":
+		return _no(why_g)
 	# Lure: every creature able to block the enchanted attacker does so
 	for a in s.combat.attackers:
 		if battlefield().any(func(au): return obj(au).attached == a and _has_static(au, "aura_lure")):
@@ -2958,6 +3094,12 @@ func _combat_damage() -> void:
 		for ev in events:
 			# Gaseous Form: no combat damage to or from the enchanted creature
 			if _aura_has(ev[0], "aura_no_combat_dmg") or (ev[1].kind == "obj" and _aura_has(ev[1].id, "aura_no_combat_dmg")):
+				continue
+			# Warning: none dealt by it; Foxfire: none dealt to or by it
+			var fl_from: Array = obj(ev[0]).temp.get("flags", [])
+			if "no_combat_dmg_by" in fl_from or "no_combat_dmg" in fl_from:
+				continue
+			if ev[1].kind == "obj" and s.objects.has(ev[1].id) and "no_combat_dmg" in obj(ev[1].id).temp.get("flags", []):
 				continue
 			var dealt = deal_damage(ev[0], ev[1], ev[2], true)
 			if dealt > 0:

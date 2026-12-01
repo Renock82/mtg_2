@@ -12,10 +12,10 @@ static func choose(g, p: int) -> Dictionary:
 		"question":
 			return _answer(g, p)
 		"attack":
-			var ids = _attackers(g, p)
+			var ids = g.legal_attackers(_attackers(g, p))
 			return {"t": "attack", "ids": ids, "bands": g.default_bands(ids)}
 		"block":
-			return {"t": "block", "blocks": _blocks(g, p)}
+			return {"t": "block", "blocks": g.legal_blocks(_blocks(g, p))}
 		"discard":
 			var hand: Array = g.s.players[p].hand.duplicate()
 			hand.sort_custom(func(a, b): return _value(g, a) > _value(g, b))
