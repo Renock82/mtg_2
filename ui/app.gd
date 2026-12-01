@@ -209,8 +209,8 @@ func preview(name: String, pr: Dictionary = {}, extra: String = "") -> void:
 			lines.append("Art: " + pr.artist)
 	var have: int = collection.copies_of(name)
 	lines.append("You own %d." % have if have > 0 else "Not in your collection.")
-	var p = Deck.parsed(db[name])
-	lines.append("Rules engine: " + ("fully automated" if p.complete else "partly automated"))
+	var why = Deck.engine_gap(db[name])
+	lines.append("Rules engine: " + ("fully automated" if why == "" else "partly automated (%s)" % why))
 	if extra != "":
 		lines.append(extra)
 	_preview_text.text = "\n".join(lines)

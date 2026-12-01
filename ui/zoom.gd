@@ -143,12 +143,16 @@ func open(application, name: String, pr: Dictionary, anchor: Rect2) -> void:
 	if app.sfx:
 		app.sfx.play("flip", 0.35)
 	if not pr.is_empty() and app.prices:
-		app.prices.lookup(pr.set, pr.number, func(info):
-			if is_instance_valid(self):
-				_price = info
-				var sc = _text.get_v_scroll_bar().value
-				_render()
-				_text.get_v_scroll_bar().value = sc)
+		# A method, not a lambda: if the panel closes before the price arrives, Godot 4.3 can
+		# tell a freed method's object but not a freed lambda's, so prices.gd skips the call.
+		app.prices.lookup(pr.set, pr.number, _on_price)
+
+
+func _on_price(info: Dictionary) -> void:
+	_price = info
+	var sc = _text.get_v_scroll_bar().value
+	_render()
+	_text.get_v_scroll_bar().value = sc
 
 
 func _process(delta: float) -> void:

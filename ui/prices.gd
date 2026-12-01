@@ -67,7 +67,7 @@ func lookup(set_code: String, number: String, done: Callable) -> void:
 
 func _with_rate(c: Dictionary, done: Callable) -> void:
 	_get_rate(func(rate: float, date: String):
-		if not done.is_valid():
+		if not _alive(done):
 			return        # whoever asked (a zoom panel) has closed meanwhile
 		var out = c.duplicate()
 		out["ok"] = c.has("usd") or c.has("usd_foil")
@@ -77,6 +77,12 @@ func _with_rate(c: Dictionary, done: Callable) -> void:
 			if c.get(k) != null and String(c.get(k)) != "" and rate > 0:
 				out["cad" + k.substr(3)] = float(c[k]) * rate
 		done.call(out))
+
+
+# Whoever asked may be gone by the time an answer comes (a closed zoom panel). Pass a
+# method, not a lambda that uses self: in Godot 4.3 only a method's freed object is detected.
+static func _alive(cb: Callable) -> bool:
+	return cb.is_valid() and (cb.get_object_id() == 0 or is_instance_id_valid(cb.get_object_id()))
 
 
 func _get_rate(cb: Callable) -> void:
@@ -135,7 +141,8 @@ func _batch_step(todo: Array, at: int, progress: Callable, done: Callable) -> vo
 	if at >= todo.size():
 		_batch_busy = false
 		_save()
-		done.call()
+		if _alive(done):
+			done.call()
 		return
 	var chunk = todo.slice(at, at + 75)
 	var ids = []
@@ -159,9 +166,11 @@ func _batch_step(todo: Array, at: int, progress: Callable, done: Callable) -> vo
 			# offline: stop here, keep what we have
 			_batch_busy = false
 			_save()
-			done.call()
+			if _alive(done):
+				done.call()
 			return
-		progress.call(min(at + 75, todo.size()), todo.size())
+		if _alive(progress):
+			progress.call(min(at + 75, todo.size()), todo.size())
 		# Scryfall asks for a short pause between requests
 		get_tree().create_timer(0.12).timeout.connect(func(): _batch_step(todo, at + 75, progress, done)))
 	req.request("https://api.scryfall.com/cards/collection", ["User-Agent: mtg_2/0.1 (personal collection app)", "Accept: application/json", "Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify({"identifiers": ids}))

@@ -6,6 +6,7 @@ extends RefCounted
 
 const Parser = preload("res://parser/oracle_parser.gd")
 const Mana = preload("res://engine/mana.gd")
+const Game = preload("res://engine/game.gd")
 const BASICS := {"W": "Plains", "U": "Island", "B": "Swamp", "R": "Mountain", "G": "Forest"}
 const BASIC_NAMES := ["Plains", "Island", "Swamp", "Mountain", "Forest"]
 
@@ -17,6 +18,27 @@ static func parsed(c: Dictionary) -> Dictionary:
 	if not _parsed.has(c.name):
 		_parsed[c.name] = Parser.parse(c)
 	return _parsed[c.name]
+
+
+# "" when the rules engine can play this card in full, otherwise why not. Same test as
+# tools/coverage.gd: every line was read, and the engine carries out everything that was read.
+static func engine_gap(c: Dictionary) -> String:
+	var r = parsed(c)
+	if not r.complete:
+		var lines: Array = r.get("unparsed", [])
+		if lines.is_empty():
+			return "the text isn't fully read"
+		var first = String(lines[0])
+		var why = "not read: %s" % (first if first.length() <= 90 else first.substr(0, 87) + "…")
+		if lines.size() > 1:
+			why += " (+%d more)" % (lines.size() - 1)
+		return why
+	var sp = Game.support_problem(r)
+	return "" if sp == "" else "the engine can't do this yet: %s" % sp
+
+
+static func playable(c: Dictionary) -> bool:
+	return engine_gap(c) == ""
 
 
 func _init(db: Dictionary = {}) -> void:
@@ -117,7 +139,7 @@ func stats(deck: Dictionary) -> Dictionary:
 		for t in types:
 			if String(c.type).contains(t):
 				types[t] += n
-		if parsed(c).complete:
+		if playable(c):
 			auto += n
 		if is_land(name):
 			lands += n
@@ -275,7 +297,7 @@ func rating(name: String) -> float:
 	for st in p.statics:
 		if st.kind in ["aura_pacify", "anthem"]:
 			r += 1.5
-	if not p.complete:
+	if not playable(c):
 		r *= 0.35
 	if String(c.cost).contains("{X}") and p.spell.is_empty():
 		r *= 0.5
@@ -321,7 +343,7 @@ func auto_build(pool: Dictionary, name: String = "Auto deck", spells_wanted: int
 	for n in pool:
 		if cards.has(n) and is_land(n) and not n in BASIC_NAMES:
 			var lc = _land_colors(cards[n])
-			if not lc.is_empty() and lc.all(func(col): return col in best[0]) and parsed(cards[n]).complete:
+			if not lc.is_empty() and lc.all(func(col): return col in best[0]) and playable(cards[n]):
 				add(deck, n, int(pool[n]))
 	var lands = suggest_lands(deck, 17)
 	for l in lands:
@@ -342,7 +364,10 @@ func _pick(rated: Array, colors: Array, want: int) -> Array:
 	var out = []
 	var used = {}
 	var curve = {}
-	for pass_no in 2:
+	# Passes 0-1 take only cards the engine plays in full; 2-3 fill what's left from the rest,
+	# so a thin pool still makes a full deck.
+	for pass_no in 4:
+		var curve_pass = pass_no % 2
 		for i in rated.size():
 			if out.size() >= want:
 				break
@@ -352,10 +377,12 @@ func _pick(rated: Array, colors: Array, want: int) -> Array:
 			var c: Dictionary = cards[x[0]]
 			if not c.colors.all(func(col): return col in colors):
 				continue
-			var mv = min(int(c.mv), 6)
-			if pass_no == 0 and int(curve.get(mv, 0)) >= CURVE_CAP[mv]:
+			if pass_no < 2 and not playable(c):
 				continue
-			if pass_no == 1 and mv == 6 and int(curve.get(6, 0)) >= 3:
+			var mv = min(int(c.mv), 6)
+			if curve_pass == 0 and int(curve.get(mv, 0)) >= CURVE_CAP[mv]:
+				continue
+			if curve_pass == 1 and mv == 6 and int(curve.get(6, 0)) >= 3:
 				continue
 			used[i] = true
 			out.append(x)
