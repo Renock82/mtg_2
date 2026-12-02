@@ -166,6 +166,12 @@ Coverage 44.2% → **50.9% (1,054 of 2,070)**. Weighted by how many sets each ca
 - **Tests:** `staples()` in run_tests.gd, **113 checks** (307 in all). ALL PASSED; test_sealed 35 pass; test_ui passes (one run in five showed a harmless "lambda on a null instance" error from a UI callback after its node was freed; not reproducible). 150 random-deck games with the larger pool: all finished, no stalls or bad states. Per move the engine is ~7% slower in like-for-like games (more to track).
 - **Simplified / not yet:** Fireball and Pyrotechnics (dividing damage among several targets needs multi-target casting), Zombie Master / Energy Flux / Farmstead (abilities granted to other permanents), Channel, Sylvan Library, Chain Lightning's copy, Force of Will / Fireblast / Pyrokinesis (alternative costs), Jade Monolith, Personal Incarnation, Island Sanctuary, Nether Shadow (triggers from the graveyard). Winter Orb untaps the first tapped land in play order rather than asking which. Library of Leng always puts an effect-discarded card on top of the library (no choice). Arcane Denial's controller always draws both cards.
 
+## Fix: combat stops on the table (1 Dec 2026)
+Reported with Kjeldoran Guard: on your own turn the table auto-passed every step except the main phases, so after declaring attackers you never got priority (and on the opponent's turn it only stopped after blocks). `_should_auto_pass()` now also stops, when you have an instant, a trick or a usable ability (`_can_respond()`): on your turn after attackers are declared and after blocks; on their turn after they declare attackers (before you block) as well as after blocks. Test in test_ui.gd: attack with Grizzly Bears, the table waits in the declare-attackers step, Kjeldoran Guard's ability is accepted.
+
+## The laptop copy (1 Dec 2026)
+C:\MTG\mtg_2 on the laptop is a plain copy, not a git clone. It's updated by copying the repo over it (files are overwritten in place; the laptop doesn't allow deleting by default, so `unzip -o` fails — copy instead). Backup of the 30 Nov copy: C:\MTG\backups\mtg_2-before-2026-12-01. After an update, run the import once: `Godot_v4.3-stable_win64.exe\Godot_v4.3-stable_win64_console.exe --headless --path . --import`.
+
 ## Next stages (from the design doc)
 2. **Table and cards on screen:** 3D board, hand fan, drag to cast, targeting arrows, stack view.
 3. **Parser waves** to pass mtg_1's coverage, then the remaining sets.

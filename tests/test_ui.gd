@@ -352,6 +352,37 @@ func _init():
 	ok(tm._button.disabled and tm._prompt.text.ends_with("2 of 3 placed"), "table: Assign waits until all the damage is placed")
 	gm.s.question = null
 	tm._leave()
+	# combat stops: attack with the Bears, and the table waits so Kjeldoran Guard can be used
+	var tk = app.open_table([forty_f, forty_i], ["You", "Computer"], 5, func(r): pass)
+	tk.set_process(false)
+	var gk = tk.g
+	gk.s.mull = null
+	gk.s.question = null
+	gk.s.trig_queue = []
+	gk.s.active = 0
+	gk.s.step = "main1"
+	gk.s.priority = 0
+	var kb = gk._new_object("Grizzly Bears", 0)
+	gk.move(kb, "battlefield", 0)
+	gk.obj(kb).sick = false
+	var kg = gk._new_object("Kjeldoran Guard", 0)
+	gk.move(kg, "battlefield", 0)
+	gk.obj(kg).sick = false
+	ok(tk._should_auto_pass() == false, "table: stops in your first main phase")
+	for i in 6:
+		if gk.pending() == "attack":
+			break
+		gk.act({"t": "pass"})
+	gk.act({"t": "attack", "ids": [kb]})
+	tk._sync()
+	ok(gk.s.step == "attackers" and gk.actor() == 0 and gk.pending() == "priority" and not tk._should_auto_pass(),
+		"table: after attacking you get priority to use Kjeldoran Guard (step %s)" % gk.s.step)
+	var rk = gk.act({"t": "activate", "id": kg, "ab": 0, "targets": [{"kind": "obj", "id": kb}]})
+	ok(rk.ok, "table: Kjeldoran Guard's ability is accepted after attackers are declared (%s)" % rk.get("why", ""))
+	gk.obj(kg).tapped = true
+	tk._sync()
+	ok(gk.pending() != "priority" or gk.actor() != 0 or gk.s.stack.size() > 0 or tk._should_auto_pass(), "table: with nothing left to use, combat passes on its own")
+	tk._leave()
 	ok(actions.has("play") and actions.has("attack"), "the table cast spells, played lands and attacked (%s)" % str(actions.keys()))
 	print("ALL PASSED" if fails == 0 else "%d FAILED" % fails)
 	quit(fails)

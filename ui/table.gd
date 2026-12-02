@@ -1218,15 +1218,22 @@ func _should_auto_pass() -> bool:
 		if int(top.p) == ME:
 			return true                      # your own spell: let it resolve
 		return not _can_respond()            # theirs: stop only if you can answer it
+	var attacking = not s.combat.is_empty() and not s.combat.get("attackers", []).is_empty()
 	if s.active == ME:
 		if s.step == "main1":
 			return false
 		if s.step == "main2":
 			return _playable_ids().is_empty()
+		# your combat: stop once attackers are declared and again after blocks, when you have a trick or an
+		# ability to use (Kjeldoran Guard, Giant Growth, a Lemure's flying)
+		if attacking and (s.step == "attackers" or (s.step == "blockers" and s.combat.get("blocked", false))):
+			return not _can_respond()
 		return true
-	# their turn, empty stack: stop after blocks (a Circle of Protection, a combat trick) and at their end step,
-	# only if you hold something instant-speed
-	if s.step == "blockers" and not s.combat.get("attackers", []).is_empty() and s.combat.get("blocked", false):
+	# their turn, empty stack: stop when they've declared attackers (before you block), after blocks
+	# (a Circle of Protection, a combat trick) and at their end step, only if you can do something
+	if attacking and s.step == "attackers":
+		return not _can_respond()
+	if s.step == "blockers" and attacking and s.combat.get("blocked", false):
 		return not _can_respond()
 	if s.step == "end":
 		return not _can_respond()
