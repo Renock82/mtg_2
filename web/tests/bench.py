@@ -131,7 +131,7 @@ class Bench:
         pt = self.ev(CLICK_POINT)
         if isinstance(pt, list):
             self.pg.mouse.click(pt[0], pt[1])
-            self.pg.mouse.move(1500, 420)
+            self.pg.mouse.move(12, 300)                       # park the pointer where no card comes by
 
     def play(self, max_acts=400, secs=300, takeover=False):
         """Play the human seat with the driver until the game ends. Returns (actions, trace)."""

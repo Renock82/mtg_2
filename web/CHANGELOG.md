@@ -31,7 +31,7 @@ runs it backs up your decks, collection and saved game through the launcher befo
 
 **Fixed along the way.** The hover preview and the Ctrl magnifier follow the pointer again (in 1.0
 they sat in the top-left corner); at the whole-screen table the preview of a card in your hand sits
-beside the hand instead of over it. A targeted spell the referee refuses no longer leaves the table
+beside the hand instead of over it, and a preview no longer stays behind when its card leaves. A targeted spell the referee refuses no longer leaves the table
 asking for a target. A permanent whose ability is on the stack no longer glides back from the stack.
 
 Kept compatible: one new browser-storage key (`sb.fx`, the sound and effects settings) and one new

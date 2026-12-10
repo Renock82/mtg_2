@@ -53,7 +53,11 @@ with sync_playwright() as p:
     pg.mouse.move(r[0], r[1] - 160); pg.mouse.move(r[0], r[1] - 3); pg.mouse.move(r[0], r[1]); pg.wait_for_timeout(600)
     f = B.ev('(()=>{const f=document.getElementById("float"), h=document.querySelector(".ar-hand .gcard").getBoundingClientRect(); const r=f.getBoundingClientRect(); return {shown:!f.hidden,right:r.right,left:r.left,handLeft:h.left};})()')
     C.ok('pointing at a hand card shows its preview beside the hand, not over it', f['shown'] and f['right'] <= f['handLeft'] + 1 and f['left'] >= 8, f)
-    pg.mouse.move(800, 300); pg.wait_for_timeout(200)
+    # a card that leaves from under a resting pointer takes its preview with it
+    B.ev("(()=>{const G=S.game, i=S.hov.iid; act(G,{t:'fx',k:'move',iid:i,to:'library',pos:'bottom',src:i}); G.fxWin=null; afterAct();})()"); pg.wait_for_timeout(300)
+    gone = B.ev('(()=>{const f=document.getElementById("float"); const el=document.elementFromPoint(%f,%f), c=el&&el.closest("[data-iid]"); return f.hidden||(!!c&&!!S.hov&&c.dataset.iid===S.hov.iid);})()' % (r[0], r[1]))
+    C.ok('a card that leaves from under the pointer takes its preview with it', gone)
+    pg.mouse.move(12, 300); pg.wait_for_timeout(250)
     C.ok('and the preview goes away with the pointer', B.ev('document.getElementById("float").hidden'))
     pg.click('.ar-menu'); pg.wait_for_timeout(250)
     items = B.ev('[...document.querySelectorAll("#menu button")].map(b=>b.textContent)')

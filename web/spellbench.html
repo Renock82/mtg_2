@@ -5575,6 +5575,12 @@ function fxFloatSpot(f,w,h){
   else { const r=el.getBoundingClientRect(); x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)); y=r.top-h-10; }      /* no room beside the hand: above the card */
   f.style.left=x+'px'; f.style.top=Math.max(8,y)+'px';
 }
+/* a card that leaves from under the pointer takes its preview with it (the redraw replaces the card, so the browser never says the pointer left it) */
+function fxFloatCheck(){
+  const f=document.getElementById('float'); if(!f||f.hidden||!S.hov||!S.hov.iid) return;
+  const el=document.elementFromPoint(ptr.x,ptr.y), c=el&&el.closest?el.closest('[data-iid]'):null;
+  if(!c||c.dataset.iid!==S.hov.iid){ S.hov=null; S.hoverIid=null; hideFloat(); }
+}
 /* the hover preview and the Ctrl magnifier follow the pointer, as placeFloat always meant them to (in 1.0 nothing recorded where the pointer was, so they sat in the top-left corner) */
 document.addEventListener('pointermove',e=>{ptr.x=e.clientX; ptr.y=e.clientY; const f=document.getElementById('float'); if(f&&!f.hidden) placeFloat();},{passive:true});
 ['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>{ if(route()==='play'&&S.game&&!S.setupOpen&&$('#game')) renderTable(); }));
@@ -5731,6 +5737,7 @@ function renderTable(full){
   const rich=arena&&mo==='full';
   if(before){ if(rich) fxSafe(()=>fxAnimate(before,fxp)); else arAnimate(before); }
   fxSafe(()=>fxPlay(fxp,rich?before:null));
+  fxSafe(fxFloatCheck);
   if(arena) applyMat();
   $('#glog').innerHTML=G.log.slice(0,80).map(l=>`<div class="${l.startsWith('—')?'turnlog':''}">${esc(l)}</div>`).join('');
   if(S.fxShuffle){S.fxShuffle=false; shuffleFx();}
