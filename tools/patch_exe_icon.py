@@ -61,7 +61,7 @@ def main(icon_path: str, exe_path: str) -> None:
                     raw[off:off + d.Size] = new
                     done += 1
     # version strings: same length in UTF-16, padded with spaces
-    for old_s, new_s in [("Godot Engine", "mtg_2")]:
+    for old_s, new_s in [("Godot Engine", "Spellbench")]:
         o = old_s.encode("utf-16-le")
         for field in ["FileDescription", "ProductName"]:
             key = field.encode("utf-16-le")

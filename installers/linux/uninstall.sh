@@ -8,4 +8,4 @@ rm -f "$HERE/mtg_2.x86_64" "$HERE/mtg_2.pck" "$HERE/icon.png" "$HERE/override.cf
 rmdir "$HERE" 2>/dev/null || true
 rm -f "$HOME/.local/bin/mtg_2" "$DATA/applications/mtg_2.desktop" "$DATA/icons/hicolor/256x256/apps/mtg_2.png"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
-echo "mtg_2 removed. Your MTG folder and saved collections were kept."
+echo "Spellbench Desktop removed. Your MTG folder and saved collections were kept."

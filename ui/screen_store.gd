@@ -505,10 +505,10 @@ func _back(sz: Vector2) -> Control:
 	sb.set_border_width_all(6)
 	sb.set_corner_radius_all(9)
 	b.add_theme_stylebox_override("panel", sb)
-	var l = Kit.label("mtg_2", 22, Color(1, 1, 1, 0.25))
+	var l = Kit.label("Spellbench", 22, Color(1, 1, 1, 0.25))
 	l.set_anchors_preset(Control.PRESET_CENTER)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.position = sz / 2 - Vector2(34, 14)
+	l.position = sz / 2 - Vector2(56, 14)
 	b.add_child(l)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.tooltip_text = "Click to turn over"

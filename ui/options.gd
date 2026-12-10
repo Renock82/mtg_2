@@ -1,4 +1,4 @@
-# Options: Esc (when nothing else is open) or the mtg_2 logo at top left.
+# Options: Esc (when nothing else is open) or the Spellbench Desktop logo at top left.
 # Graphics (presets Low → Ultra and each setting on its own), Display and Sound.
 # Most changes apply at once; switching the rendering engine needs a restart (offered).
 extends Control
@@ -61,7 +61,7 @@ func open(application) -> void:
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Kit.expand(_note)
 	foot.add_child(_note)
-	_restart = Kit.button("Restart mtg_2 now", _do_restart, "Close and start again with the new rendering engine")
+	_restart = Kit.button("Restart Spellbench Desktop now", _do_restart, "Close and start again with the new rendering engine")
 	_restart.visible = false
 	foot.add_child(_restart)
 	col.add_child(foot)
@@ -137,7 +137,7 @@ func _graphics_tab() -> Control:
 	box.add_child(top)
 	var g = _grid(box)
 	_row(g, "Rendering engine", _choice("api", ["OpenGL", "Vulkan", "Direct3D 12"], ["opengl", "vulkan", "d3d12"]),
-		"Vulkan and Direct3D 12 allow anti-aliasing. OpenGL works on any graphics card. Takes effect after a restart; if your card can't run Vulkan, mtg_2 falls back to OpenGL by itself.")
+		"Vulkan and Direct3D 12 allow anti-aliasing. OpenGL works on any graphics card. Takes effect after a restart; if your card can't run Vulkan, Spellbench Desktop falls back to OpenGL by itself.")
 	_row(g, "Anti-aliasing (MSAA)", _choice("aa", ["Off", "2×", "4×", "8×"], [0, 2, 4, 8]),
 		"Smooths the jagged edges of tilted cards (your hand fan, tapped cards), arrows and lightning.")
 	_row(g, "Card picture filtering", _choice("mipmaps", ["Plain", "Smooth (mipmaps)"], [false, true]),
@@ -200,7 +200,7 @@ func _game_tab() -> Control:
 	_row(g, "Mulligans", _choice("mulligans", ["On", "Off"], [true, false]),
 		"Before the first turn, keep your seven or shuffle them away and draw seven again; when you keep, one card per mulligan goes to the bottom of your library (the London mulligan).")
 	_row(g, "Banding damage", _choice("split_by_hand", ["I divide it", "Automatic"], [true, false]),
-		"When banding lets you divide combat damage, choose how much each creature takes, or let mtg_2 divide it so as few of yours die as possible.")
+		"When banding lets you divide combat damage, choose how much each creature takes, or let Spellbench divide it so as few of yours die as possible.")
 	return box
 
 

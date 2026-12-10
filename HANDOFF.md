@@ -1,4 +1,6 @@
-# mtg_2 — handoff notes
+# Spellbench Desktop (mtg_2) — handoff notes
+
+> **Names (9 Dec 2026).** The two apps are now **Spellbench Web** (the HTML app, formerly "Spellbench" / mtg_1) and **Spellbench Desktop** (this Godot app, formerly "mtg_2"). Only what the user sees was renamed: window title, logo, launcher (`Start Spellbench Desktop.bat`), installer and shortcut names. Internal names stay: the folder `C:\MTG\mtg_2`, `config/name="mtg_2"` in project.godot (it decides the save folder `app_userdata\mtg_2`; don't change it), `mtg_2.exe` / `mtg_2.pck`, the GitHub repo `Renock82/mtg_2`. Below, "mtg_2" means Spellbench Desktop and "mtg_1" means Spellbench Web.
 
 mtg_2 is the native rebuild of Spellbench (mtg_1). It uses Godot 4.3 and GDScript.
 Design doc: "mtg_2 — Design and Roadmap" (https://claude.ai/artifact/TPjLSrDgmttr7NEu3oF8Pv).
@@ -8,7 +10,7 @@ Design doc: "mtg_2 — Design and Roadmap" (https://claude.ai/artifact/TPjLSrDgm
 - **Packs, collection, deck building and sealed events (30 Nov 2026): done.** This is the first part with screens: Open packs, Collection, Decks, Sealed event. Screenshots are in `docs/screens/`.
 - **Not yet:** the table for playing games yourself (stage 2). Until then, "Auto-play my match" lets the computer pilot your deck, or you can enter a result.
 
-**Starting it on Windows:** put `Godot_v4.3-stable_win64.exe` (standard build, not .NET) in `C:\MTG\Godot` and double-click `Start mtg_2.bat`. Saves (collection, decks, the current event) go to `%APPDATA%\Godot\app_userdata\mtg_2\`.
+**Starting it on Windows:** put `Godot_v4.3-stable_win64.exe` (standard build, not .NET) in `C:\MTG\Godot` and double-click `Start Spellbench Desktop.bat`. Saves (collection, decks, the current event) go to `%APPDATA%\Godot\app_userdata\mtg_2\`.
 
 | Path | What it is |
 |---|---|

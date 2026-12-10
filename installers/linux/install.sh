@@ -22,7 +22,7 @@ for f in mtg_2.x86_64 mtg_2.pck icon.png uninstall.sh; do
 	[ -f "$HERE/$f" ] || { echo "Missing $f next to install.sh"; exit 1; }
 done
 
-echo "Installing mtg_2 to $DEST"
+echo "Installing Spellbench Desktop to $DEST"
 mkdir -p "$DEST" "$BIN" "$APPS" "$ICONS"
 install -m 755 "$HERE/mtg_2.x86_64" "$DEST/mtg_2.x86_64"
 install -m 644 "$HERE/mtg_2.pck" "$DEST/mtg_2.pck"
@@ -39,7 +39,7 @@ chmod 755 "$BIN/mtg_2"
 cat > "$APPS/mtg_2.desktop" <<DESK
 [Desktop Entry]
 Type=Application
-Name=mtg_2
+Name=Spellbench Desktop
 GenericName=Magic: The Gathering workbench
 Comment=Open packs, build decks and play Magic against the computer
 Exec="$DEST/mtg_2.x86_64"

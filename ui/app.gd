@@ -56,6 +56,7 @@ func data_path(name: String) -> String:
 
 
 func _ready() -> void:
+	get_window().title = "Spellbench Desktop"
 	theme = Kit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	packs = Packs.new()
@@ -106,7 +107,7 @@ func _build() -> void:
 	root.add_child(barp)
 	# the logo opens Options (as does Esc)
 	var logo = Button.new()
-	logo.text = "mtg_2"
+	logo.text = "Spellbench Desktop"
 	logo.flat = true
 	logo.tooltip_text = "Options: graphics, display and sound (Esc)"
 	logo.add_theme_font_size_override("font_size", 22)

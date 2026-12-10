@@ -1,5 +1,5 @@
 @echo off
-rem Starts mtg_2 with Godot 4.3 (standard Windows build). Looks next to this file, in a
+rem Starts Spellbench Desktop with Godot 4.3 (standard Windows build). Looks next to this file, in a
 rem "Godot_v4.3-stable_win64.exe" folder next to it (as the Godot download unzips), and in C:\MTG\Godot.
 setlocal
 set "HERE=%~dp0"
