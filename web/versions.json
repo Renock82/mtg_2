@@ -1,0 +1,7 @@
+{
+ "latest": "1.1.0",
+ "versions": [
+  {"v": "1.1.0", "date": "2026-12-10", "file": "spellbench.html", "title": "The table pass"},
+  {"v": "1.0.0", "date": "2026-12-09", "file": "spellbench-web-1.0.0.html", "title": "First numbered version"}
+ ]
+}

@@ -696,6 +696,169 @@ body.resizing iframe,body.resizing img{pointer-events:none}
   .piles{grid-template-columns:repeat(4,1fr)}
   .pile{--cw:54px}
 }
+/*FX-START*/
+/* ==================== 1.1.0 · the table pass ==================== */
+.ico{flex:none;vertical-align:-3px}
+.ar-tools .btn{display:inline-flex;align-items:center;gap:5px}
+.ar-tools .btn.icon{padding:5px 7px}
+/* a table that is narrow or low (a small window, or the card panel open): icons only */
+.ar-board.imm.compact .ar-tools .btn .tl{display:none}
+.ar-board.imm.compact .ar-tools .btn{padding:5px 7px}
+.ar-tl{display:flex;align-items:center;gap:10px;min-width:0}
+.ar-menu{display:none}
+
+/* ---------- the match gets the whole screen ---------- */
+body.in-match > .top{display:none}
+/* a definite height for the table, so its two battlefields share what the rows around them leave */
+.game.arena.imm{grid-template-rows:minmax(0,1fr)}
+.game.arena.imm.watching{grid-template-rows:minmax(0,1fr) auto}
+/* rows: their side, their battlefield, the band, your battlefield, your side (1.0 let the top row and the band share the spare height) */
+.ar-board.imm{--cwb:104px;--cw:var(--cwb);grid-template-rows:auto minmax(0,1fr) auto minmax(0,1fr) auto;overflow:clip}
+.ar-board.imm .ar-menu{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 92%,transparent);color:inherit;cursor:pointer;flex:none;padding:0;box-shadow:0 4px 16px rgb(0 0 0/.28)}
+.ar-board.imm .ar-menu:hover{border-color:var(--accent)}
+.ar-board.imm .ar-row{padding:8px 16px}
+.ar-board.imm .ar-opp-top{align-items:flex-start}
+.ar-board.imm .ar-field{--cw:calc(var(--cwb)*var(--fit,1));gap:calc(var(--cw)*.07);padding:4px 16px;overflow:visible}
+.ar-board.imm .ar-lane{gap:calc(var(--cw)*.1)}
+.ar-board.imm .ar-lane.lands{--cw:calc(var(--cwb)*var(--fit,1)*.72);gap:calc(var(--cw)*.22)}
+.ar-board.imm .ar-lane .gcard{box-shadow:0 3px 10px rgb(0 0 0/.5)}
+.ar-board.imm .ar-lane .gcard:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 80%,transparent),0 6px 18px rgb(0 0 0/.55);z-index:6}
+.ar-board.imm .ar-lane .gcard.atk{box-shadow:0 0 0 3px var(--danger),0 0 22px color-mix(in srgb,var(--danger) 70%,transparent),0 6px 16px rgb(0 0 0/.5);z-index:5}
+.ar-board.imm .ar-lane .gcard.blk{box-shadow:0 0 0 3px #3f86d8,0 0 20px rgb(63 134 216/.6),0 6px 16px rgb(0 0 0/.5);z-index:5}
+.ar-board.imm .ar-lane .gcard.sel{box-shadow:0 0 0 3px var(--accent),0 0 20px color-mix(in srgb,var(--accent) 60%,transparent);z-index:5}
+/* attackers step forward */
+.ar-board.imm .ar-field.me .gcard.atk{top:calc(var(--cw)*-.17)}
+.ar-board.imm .ar-field.me .gcard.sel{top:calc(var(--cw)*-.08)}
+.ar-board.imm .ar-field.opp .gcard.atk{top:calc(var(--cw)*.17)}
+.ar-board.imm .ar-field .badge{font-size:12px}
+.ar-board.imm .ar-field .badge.pt{font-size:max(12px,calc(var(--cw)*.135));padding:1px 7px;border-radius:6px;box-shadow:0 1px 5px rgb(0 0 0/.55)}
+.ar-board.imm .ar-cnt{font-size:13px;color:#fff;text-shadow:0 1px 3px #000}
+/* piles: a count badge instead of a caption */
+.ar-board.imm .ar-piles{gap:9px;--cw:min(calc(var(--cwb)*.5),64px)}
+.ar-board.imm .ar-opp-top .ar-piles{--cw:min(calc(var(--cwb)*.42),52px)}
+.ar-board.imm .ar-piles .pile2{position:relative;padding:3px;gap:0;background:rgb(0 0 0/.22);border-radius:7px;margin-bottom:8px}
+.ar-board.imm .ar-piles .pile2 .lbl{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font-size:0;gap:0;background:rgb(12 16 22/.94);border:1px solid rgb(255 255 255/.16);border-radius:9px;padding:0 6px;line-height:15px;z-index:2}
+.ar-board.imm .ar-piles .pile2 .lbl b{font-size:11px;color:#fff}
+.ar-board.imm .ar-piles .pile2 .slot{display:grid;place-items:center;border-color:rgb(255 255 255/.22)}
+.ar-board.imm .ar-piles .pile2 .slot::after{font-size:max(7.5px,calc(var(--cw)*.15));color:rgb(255 255 255/.5);letter-spacing:.02em}
+.ar-board.imm .ar-piles .pile2.library .slot::after{content:'Library'}
+.ar-board.imm .ar-piles .pile2.graveyard .slot::after{content:'Graveyard'}
+.ar-board.imm .ar-piles .pile2.exile .slot::after{content:'Exile'}
+.ar-board.imm .ar-piles .pile2.command .slot::after{content:'Command'}
+/* the opponent's hand peeks in from the top edge */
+.ar-board.imm .ar-ohand{--cw:calc(var(--cwb)*.44);align-self:flex-start;margin-top:calc(var(--cw)*-.62)}
+.ar-board.imm .ar-ohand .card + .card{margin-left:calc(var(--cw)*-.58)}
+.ar-board.imm .ar-ohand .card{box-shadow:0 3px 8px rgb(0 0 0/.45)}
+.ar-board.imm .ar-ohand.open{margin-top:0;gap:5px}
+.ar-board.imm .ar-ohand.open .card{--cw:calc(var(--cwb)*.5)}
+.ar-board.imm .ar-ohand.open .card + .card{margin-left:0}
+/* portraits */
+.ar-board.imm .ar-portrait{padding:7px 18px 7px 7px;gap:12px;min-width:236px;background:color-mix(in srgb,var(--panel) 90%,transparent);border-color:rgb(255 255 255/.12);box-shadow:0 6px 20px rgb(0 0 0/.35)}
+.ar-board.imm .ar-portrait.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 26px color-mix(in srgb,var(--accent) 50%,transparent),0 6px 20px rgb(0 0 0/.35)}
+.ar-board.imm .ar-portrait.tgt{box-shadow:0 0 0 3px var(--danger),0 0 22px var(--danger)}
+.ar-board.imm .ar-av{width:54px;height:54px;font-size:20px;box-shadow:inset 0 0 0 2px rgb(255 255 255/.16),0 2px 8px rgb(0 0 0/.4)}
+.ar-board.imm .ar-life{font-size:38px;min-width:58px;text-shadow:0 2px 6px rgb(0 0 0/.5)}
+.ar-board.imm .ar-pmeta b{font-size:14.5px}
+/* the middle band */
+.ar-board.imm .ar-mid{position:relative;z-index:4;padding:0 18px;gap:16px;height:54px;min-height:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--panel) 30%,transparent),color-mix(in srgb,var(--panel) 72%,transparent) 30% 70%,color-mix(in srgb,var(--panel) 30%,transparent));border-block:1px solid rgb(255 255 255/.08);backdrop-filter:blur(3px)}
+/* leave room for the stack at the right */
+.ar-board.imm .ar-mid.stk{padding-right:calc(var(--cwb)*1.18*(1 + .38*(var(--sn,1) - 1)) + 64px)}
+.ar-board.imm .ar-mid.mine{border-bottom-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 10px 24px -14px var(--accent)}
+.ar-board.imm .ar-mid.theirs{border-top-color:color-mix(in srgb,var(--danger) 65%,transparent);box-shadow:0 -10px 24px -14px var(--danger)}
+.ar-board.imm .ar-ladder{gap:3px;flex-wrap:nowrap}
+.ar-board.imm .ar-ladder .st{font-size:12.5px;padding:4px 9px 4px 16px}
+.ar-board.imm .ar-ladder .st::before{left:6px;width:6px;height:6px;margin-top:-3px}
+.ar-board.imm .ar-ladder .st.on{box-shadow:0 0 14px color-mix(in srgb,var(--accent) 60%,transparent)}
+.ar-board.imm .ar-ladder .fc{font-size:12px}
+.ar-board.imm .ar-ladder .whose{font-size:11px}
+.ar-board.imm .ar-instr{font-size:15px;line-height:1.3;text-shadow:0 1px 3px rgb(0 0 0/.35);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+/* a narrower table: short step names, so the prompt keeps its room */
+.ar-board.imm.narrow .ar-ladder .st[data-short],.ar-board.imm.narrow .ar-ladder .fc[data-short]{font-size:0}
+.ar-board.imm.narrow .ar-ladder .st[data-short]::after,.ar-board.imm.narrow .ar-ladder .fc[data-short]::after{content:attr(data-short);font-size:12px}
+.ar-board.imm.narrow .ar-ladder .whose{display:none}
+.ar-board.imm .ar-instr .tn{font-size:11.5px}
+/* the stack: big, at the right of the band, above both battlefields */
+.ar-board.imm .ar-stack{position:absolute;right:18px;top:50%;transform:translateY(-50%);--cw:calc(var(--cwb)*1.18);z-index:8;gap:8px;padding:8px 10px 8px 6px;border-radius:12px;background:color-mix(in srgb,var(--panel) 72%,transparent);border:1px solid rgb(255 255 255/.1);box-shadow:0 10px 30px rgb(0 0 0/.45)}
+.ar-board.imm .ar-stack .label{font-size:11px;color:var(--fg)}
+.ar-board.imm .ar-stack .stk + .stk{margin-left:calc(var(--cw)*-.62)}
+.ar-board.imm .ar-stack .stk .gcard{box-shadow:0 6px 18px rgb(0 0 0/.55)}
+.ar-board.imm .ar-stack .stk:last-child .gcard{box-shadow:0 0 0 2px var(--accent),0 0 26px color-mix(in srgb,var(--accent) 65%,transparent),0 6px 18px rgb(0 0 0/.55)}
+.ar-board.imm .ar-stack .ablbl{font-size:10.5px;left:5px;top:5px}
+/* your hand: bigger, tucked under the bottom edge, rising when you point at a card */
+.ar-board.imm .ar-bottom{height:clamp(132px,16.5vh,168px);min-height:0;padding-bottom:10px}
+.ar-board.imm .ar-hand{--cw:calc(var(--cwb)*1.26);bottom:calc(var(--cw)*-.54);max-width:calc(100% - 640px)}
+.ar-board.imm .ar-hand.hand2 .gcard{box-shadow:0 8px 22px rgb(0 0 0/.5)}
+.ar-board.imm .ar-hand.hand2 .gcard:hover,.ar-board.imm .ar-hand.hand2 .gcard.sel{transform:rotate(0deg) translateY(calc(var(--cw)*-.6)) scale(1.08);z-index:10}
+.ar-board.imm .ar-hand .hand-empty{margin-bottom:calc(var(--cw)*.62 + 24px)}
+/* the action corner */
+.ar-board.imm .ar-actions{position:absolute;right:16px;bottom:10px;margin:0;gap:9px}
+.ar-board.imm .ar-tools .btn{background:color-mix(in srgb,var(--panel) 90%,transparent);border-color:rgb(255 255 255/.12)}
+.ar-board.imm .ar-tools .btn.on{color:var(--accent);border-color:var(--accent)}
+.ar-board.imm .ar-actions .ctl-btns .btn{min-width:168px;padding:8px 14px;font-size:14px;background:color-mix(in srgb,var(--panel) 92%,transparent);box-shadow:0 4px 14px rgb(0 0 0/.3)}
+.ar-board.imm .ar-actions .ctl-btns .btn.pri{position:relative;min-width:236px;padding:16px 26px;font-size:17.5px;letter-spacing:.015em;border-radius:34px;background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 86%,#fff),var(--accent));box-shadow:inset 0 1px 0 rgb(255 255 255/.45),0 8px 26px rgb(0 0 0/.45),0 0 30px color-mix(in srgb,var(--accent) 42%,transparent)}
+.ar-board.imm .ar-actions .ctl-btns .btn.pri:hover:not(:disabled){filter:brightness(1.08)}
+.ar-board.imm .ar-actions .ctl-btns .btn.pri:active:not(:disabled){transform:translateY(1px) scale(.985)}
+.ar-board.imm .ar-actions .ctl-btns .btn.pri:disabled{box-shadow:0 4px 14px rgb(0 0 0/.3)}
+.ar-board.imm .ar-log{top:104px;bottom:calc(clamp(132px,16.5vh,168px) + 130px)}
+@media (max-width:1180px){.ar-board.imm .ar-hand{max-width:calc(100% - 360px)}.ar-board.imm .ar-portrait{min-width:0}.ar-board.imm .ar-actions .ctl-btns .btn.pri{min-width:180px;padding:12px 18px;font-size:15.5px}}
+
+/* the hover preview at the table waits a moment, so sweeping the pointer across the cards doesn't flash it */
+body.in-match #float:not(.big){animation:fxfloat .13s ease-out .16s backwards}
+@keyframes fxfloat{from{opacity:0;transform:scale(.96)}}
+/* ---------- impact and motion ---------- */
+#fxlayer{position:absolute;z-index:45;pointer-events:none;overflow:hidden}
+#fxlayer > canvas{position:absolute;inset:0;width:100%;height:100%}
+#fxlayer.vig::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 78% 74% at 50% 50%,transparent 60%,rgb(0 0 0/.3))}
+.fx-ghost{position:absolute;margin:0;pointer-events:none;z-index:3}
+.fx-ghost > .card{width:100%;--cw:100%;box-shadow:0 6px 18px rgb(0 0 0/.55)}
+.fx-ghost > .card.back-only{background:var(--cardbg)}
+.fx-flash{position:absolute;pointer-events:none;border-radius:10px;opacity:0;z-index:4;mix-blend-mode:screen;background:radial-gradient(closest-side,var(--c,#fff) 0,color-mix(in srgb,var(--c,#fff) 55%,transparent) 55%,transparent 100%)}
+.fx-ring{position:absolute;pointer-events:none;border-radius:9px;opacity:0;z-index:4;border:3px solid var(--c,#ffd66b);box-shadow:0 0 22px var(--c,#ffd66b),inset 0 0 16px color-mix(in srgb,var(--c,#ffd66b) 70%,transparent)}
+.fx-num{position:absolute;pointer-events:none;opacity:0;z-index:6;translate:-50% -50%;font:800 34px var(--f-mono);color:#ff5446;text-shadow:0 0 2px #000,0 2px 8px rgb(0 0 0/.75),0 0 18px rgb(255 60 40/.55);white-space:nowrap}
+.fx-num.heal{color:#6fe39a;text-shadow:0 0 2px #000,0 2px 8px rgb(0 0 0/.75),0 0 18px rgb(60 220 130/.5)}
+.fx-num.big{font-size:46px}
+.fx-vig{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(ellipse 80% 76% at 50% 50%,transparent 48%,rgb(215 30 16/.6))}
+.fx-vig.heal{background:radial-gradient(ellipse 80% 76% at 50% 50%,transparent 55%,rgb(40 200 120/.4))}
+.fx-banner{position:absolute;left:0;right:0;top:46%;translate:0 -50%;z-index:7;pointer-events:none;opacity:0;display:grid;justify-items:center;gap:2px;padding:14px 0 16px;
+  background:linear-gradient(to right,transparent,rgb(8 11 16/.82) 22% 78%,transparent)}
+.fx-banner::before,.fx-banner::after{content:'';position:absolute;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--c,#d6a852) 28% 72%,transparent)}
+.fx-banner::before{top:0}.fx-banner::after{bottom:0}
+.fx-banner b{font:400 46px var(--f-display);letter-spacing:.14em;color:#f4ead2;text-shadow:0 2px 14px rgb(0 0 0/.8),0 0 30px color-mix(in srgb,var(--c,#d6a852) 60%,transparent)}
+.fx-banner span{font:500 12px var(--f-mono);letter-spacing:.3em;text-transform:uppercase;color:var(--c,#d6a852)}
+.fx-banner.fin{top:42%;padding:26px 0 30px}
+.fx-banner.fin b{font-size:84px;letter-spacing:.18em}
+.fx-banner.fin span{font-size:14px}
+.fx-dim{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;background:radial-gradient(ellipse at 50% 45%,rgb(0 0 0/.25),rgb(0 0 0/.72))}
+/* living details (only while motion is set to Full) */
+.fx-full .gcard.playable{animation:fxplay 1.9s ease-in-out infinite}
+@keyframes fxplay{50%{box-shadow:0 0 0 2px var(--ok),0 0 26px color-mix(in srgb,var(--ok) 85%,transparent),0 8px 22px rgb(0 0 0/.5)}}
+.fx-full.imm .ar-actions .ctl-btns .btn.pri:not(:disabled){animation:fxpri 2.2s ease-in-out infinite}
+@keyframes fxpri{50%{box-shadow:inset 0 1px 0 rgb(255 255 255/.45),0 8px 26px rgb(0 0 0/.45),0 0 46px color-mix(in srgb,var(--accent) 78%,transparent)}}
+.fx-full .ar-stack .stk:last-child .gcard{animation:fxstack 1.5s ease-in-out infinite}
+@keyframes fxstack{50%{box-shadow:0 0 0 2px var(--accent),0 0 40px color-mix(in srgb,var(--accent) 90%,transparent),0 6px 18px rgb(0 0 0/.55)}}
+.fx-full .ar-arrows path.ar.new{stroke-dasharray:3000;animation:fxarrow .4s ease-out both}
+@keyframes fxarrow{from{stroke-dashoffset:3000;opacity:.2}to{stroke-dashoffset:0;opacity:1}}
+.fx-full .ar-arrows path.ar.pend.new{stroke-dasharray:8 7;animation:none}
+/* the result screen */
+.over-h{font-size:34px}
+.over-h.win{color:var(--accent);text-shadow:0 0 24px color-mix(in srgb,var(--accent) 45%,transparent)}
+.over-h.lose{color:var(--muted)}
+/* the note after an update, and the notice when an older version is set to open */
+#vernote{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:940;max-width:min(430px,calc(100% - 32px));display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--accent);box-shadow:0 14px 40px rgb(0 0 0/.4);font-size:13.5px}
+#vernote h3{font-size:17px}
+#vernote .row-wrap{gap:6px}
+#verpin{position:fixed;inset:0;z-index:960;display:grid;place-items:center;padding:16px;background:rgb(5 8 12/.72);backdrop-filter:blur(4px)}
+#verpin .sheet{width:min(460px,100%)}
+.verlist{display:flex;flex-direction:column;gap:6px}
+.verrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.verrow.cur{border-color:var(--accent)}
+.verrow .vn{font:600 14px var(--f-mono);min-width:52px}
+.verrow .vt{flex:1;min-width:0}
+.verrow .vt small{display:block;color:var(--muted);font-size:12px}
+.vernew{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.fxrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fxrow input[type=range]{flex:1 1 160px}
+/*FX-END*/
 </style>
 </head>
 <body>
@@ -2766,7 +2929,8 @@ function fmayAnswer(G,yes){
 }
 
 /* ---------- triggers ---------- */
-function fevent(G,ev){(G.fev=G.fev||[]).push(ev);}
+/* every event feeds the triggers; damage is also noted for the table (who hit what, for how much) so the screen can show it */
+function fevent(G,ev){(G.fev=G.fev||[]).push(ev); if(ev.k==='dmg'&&ev.target){const j=G.fxj||(G.fxj=[]); j.push({src:ev.src,tg:ev.target,n:ev.n,c:ev.combat?1:0}); if(j.length>120) j.shift();}}
 /* look at what happened during the last action and put matching Forge triggers on the stack */
 function forgeTriggers(G){
   const evs=G.fev||[]; G.fev=[]; if(!evs.length||G.over) return 0;
@@ -3310,7 +3474,7 @@ const route=()=>(location.hash.replace('#','')||'decks');
 function render(){
   const r=route();
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
-  closeMenu(); hideFloat();
+  closeMenu(); hideFloat(); matchChrome();
   if(r==='build') renderBuilder();
   else if(r==='play') renderTable(true);
   else if(r==='collection') renderCollection();
@@ -3816,7 +3980,7 @@ function magnify(){
   f.innerHTML=`<div class="card">${k&&k.down?'<div class="back"></div>':bigFace(h.c,k?k.face:h.face)}</div>`; f.hidden=false; placeFloat();
 }
 function hovCard(){const h=S.hov; if(!h) return null; const k=h.iid&&S.game?S.game.cards[h.iid]||null:null; return {c:h.c,face:k?k.face:h.face,k};}
-function placeFloat(){const f=$('#float'); if(f.hidden) return; const w=f.offsetWidth||250,h=w*88/63; let x=ptr.x+22, y=ptr.y-h/2; if(x+w>innerWidth-8) x=ptr.x-w-22; if(x<8) x=8; y=Math.max(8,Math.min(innerHeight-h-8,y)); f.style.left=x+'px'; f.style.top=y+'px';}
+function placeFloat(){const f=$('#float'); if(f.hidden) return; const w=f.offsetWidth||250,h=w*88/63; let x=ptr.x+22, y=ptr.y-h/2; if(x+w>innerWidth-8) x=ptr.x-w-22; if(x<8) x=8; y=Math.max(8,Math.min(innerHeight-h-8,y)); f.style.left=x+'px'; f.style.top=y+'px'; fxSafe(()=>fxFloatSpot(f,w,h));}
 function hideFloat(){const f=$('#float'); f.hidden=true; f.classList.remove('big');}
 document.addEventListener('pointerover',e=>{
   const t=e.target.closest('[data-cid],[data-iid]'); if(!t||t.closest('#float,#zoomv')) return;
@@ -4566,11 +4730,11 @@ async function aiTick(force){
 }
 function scheduleAI(){
   const G=S.game; if(!G||S.aiBusy||S.aiT||route()!=='play') return;
-  const base=matchMedia('(prefers-reduced-motion: reduce)').matches?60:(G.stack.length?650:380);
+  const base=fxMotion()==='off'&&matchMedia('(prefers-reduced-motion: reduce)').matches?60:(G.stack.length?650:380);
   if(G.watch){ const W=S.W||(S.W=wNew(true)); if(W.paused||S.setupOpen) return;
-    if(W.cur>=0){ S.aiT=setTimeout(()=>{S.aiT=null; if(!W.paused) wView(W.cur+1);},base/W.speed); return; } }
+    if(W.cur>=0){ S.aiT=setTimeout(()=>{S.aiT=null; if(!W.paused) wView(W.cur+1);},Math.max(base/W.speed,fxHold())); return; } }
   if(!aiTurn(G)) return;
-  S.aiT=setTimeout(aiTick,G.watch?base/S.W.speed:base);
+  S.aiT=setTimeout(aiTick,Math.max(G.watch?base/S.W.speed:base,fxHold()));
 }
 /* ---------- watching computer vs computer: a timeline of snapshots you can pause, rewind and step through ---------- */
 function wNew(paused){return {paused:!!paused,speed:1,tl:[],cur:-1,live:null,open:false};}
@@ -4588,6 +4752,7 @@ const wLive=()=>{const W=S.W; return W&&W.cur>=0?W.live:S.game;};
 function wView(i){
   const W=S.W; if(!W||!W.tl.length) return;
   i=Math.max(0,Math.min(i,W.tl.length-1));
+  if(i!==(W.cur<0?W.tl.length:W.cur)+1) FX.skip=true;      /* a jump or a step back: just show the position */
   if(i===W.tl.length-1){ if(W.cur>=0){S.game=W.live; W.live=null; W.cur=-1;} }
   else{ if(W.cur<0) W.live=S.game; const g=JSON.parse(W.tl[i].s); g.db=W.live.db; S.game=g; W.cur=i; }
   clearTimeout(S.aiT); S.aiT=null; renderTable();
@@ -4633,14 +4798,15 @@ function wClick(t){
 
 /* ---------- Arena-style table ---------- */
 const tableStyle=()=>load('sb.table','arena');
-function arAvatar(P,i){const ini=P.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(); const hues=[['#4f7cc4','#24365e'],['#c4574f','#5e2424'],['#4fa37c','#1f4d39'],['#9a6ac4','#3e2a5e']][i%4]; return `<div class="ar-av" style="--c1:${hues[0]};--c2:${hues[1]}">${esc(ini)}</div>`;}
+function arAvatar(P,i){const ini=P.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(); const dc=fxImm()&&S.game&&!P.dummy?deckColor(S.game,i):null;
+  const hues=dc?{W:['#d9c98a','#7a6a2e'],U:['#4f8fd6','#1f3f73'],B:['#7a5f86','#2c1f33'],R:['#d0603f','#6a2416'],G:['#4fa36a','#1d4d2e']}[dc]:[['#4f7cc4','#24365e'],['#c4574f','#5e2424'],['#4fa37c','#1f4d39'],['#9a6ac4','#3e2a5e']][i%4]; return `<div class="ar-av" style="--c1:${hues[0]};--c2:${hues[1]}">${esc(ini)}</div>`;}
 function arPortrait(p){
   const G=S.game, P=G.players[p];
   const pool=Object.entries(P.pool).filter(([,v])=>v).map(([k,v])=>`${sym(k)}${v>1?'×'+v:''}`).join('');
   const cmd=Object.entries(P.cmdDmg).filter(([,v])=>v>0).map(([src,v])=>`${esc(cname(G,src))} ${v}/21`).join(' · ');
   const attr=P.dummy?`data-tp="${p}"`:`data-pbadge="${p}"`;
   return `<div class="ar-portrait ${G.active===p&&G.phase==='play'?'active':''} ${P.lost?'lost':''} ${S.tgt&&tgtOK({kind:'player',p})?'tgt':''}" ${attr}>
-    ${arAvatar(P,p)}<div class="ar-life">${P.life}</div>
+    ${arAvatar(P,p)}<div class="ar-life" data-lifeof="${p}">${P.life}</div>
     <div class="ar-pmeta"><b>${esc(P.name)}${P.ai&&S.aiThinking?` <span class="ai-think">thinking…</span>`:''}</b><span class="muted">${P.dummy?'Practice dummy':`Hand ${P.zones.hand.length} · Library ${P.zones.library.length}`}${P.poison?` · <span class="poison">${P.poison} poison</span>`:''}</span>${pool?`<span class="pb-pool" title="Mana pool">${pool}</span>`:''}${cmd?`<span class="muted">${cmd}</span>`:''}</div>
     ${P.dummy?'':`<button class="lifebtn" data-life="${p}" data-d="-1" aria-label="Lose 1 life">−</button><button class="lifebtn" data-life="${p}" data-d="1" aria-label="Gain 1 life">+</button>`}
   </div>`;
@@ -4673,11 +4839,11 @@ function arMid(me){
   const G=S.game;
   const mineTurn=G.active===me, st=stops()[mineTurn?'mine':'theirs'];
   const steps=`<span class="whose" title="Stops: Spellbench passes priority for you in steps without a red dot">${mineTurn?'Your stops':'Their turn'}</span>`+STEPS.filter(s=>s!=='untap'&&s!=='cleanup').map(s=>{const fixed=mineTurn&&s==='attackers'; const on=fixed||st.includes(s);
-    return `<span class="st ${G.step===s&&G.phase==='play'?'on':''} ${on?'stop':''} ${fixed?'fixed':''}" ${fixed?'':`data-stop="${s}"`} title="${fixed?'Always stops when you have a creature that can attack (use End turn to skip combat)':(on?'Stop here':'Pass automatically')+' (click to change)'}">${STEP_NAME[s]}</span>`;}).join('')
-    +`<button class="fc ${fullControl()?'on':''}" data-g="fullctl" title="Full control: never pass priority automatically">Full control</button>`;
-  const stack=G.stack.length?`<div class="ar-stack"><span class="label">Stack</span>${G.stack.map((x,i)=>`<div class="stk" style="z-index:${i}">${gcard(x.iid)}${x.ab==='trig'?'<span class="ablbl">Trigger</span>':x.ab!=null?'<span class="ablbl">Ability</span>':''}</div>`).join('')}</div>`:'<div></div>';
-  return `<div class="ar-mid"><div class="ar-ladder" aria-label="Turn steps">${steps}</div>
-    <div class="ar-instr ${G.over?'over':''}" role="status"><span class="tn">${G.phase==='mulligan'?'Opening hands':`Turn ${G.turn} · ${esc(G.players[G.active].name)}`}</span>${esc(instruction(G,me))}</div>${stack}</div>`;
+    return `<span class="st ${G.step===s&&G.phase==='play'?'on':''} ${on?'stop':''} ${fixed?'fixed':''}" data-short="${STEP_SHORT[s]||''}" ${fixed?'':`data-stop="${s}"`} title="${STEP_NAME[s]}: ${fixed?'Always stops when you have a creature that can attack (use End turn to skip combat)':(on?'Stop here':'Pass automatically')+' (click to change)'}">${STEP_NAME[s]}</span>`;}).join('')
+    +`<button class="fc ${fullControl()?'on':''}" data-g="fullctl" data-short="Full" title="Full control: never pass priority automatically">Full control</button>`;
+  const stack=G.stack.length?`<div class="ar-stack"><span class="label">Stack${G.stack.length>1?' · '+G.stack.length:''}</span>${G.stack.map((x,i)=>`<div class="stk" style="z-index:${i}">${gcard(x.iid)}${x.ab==='trig'?'<span class="ablbl">Trigger</span>':x.ab!=null?'<span class="ablbl">Ability</span>':''}</div>`).join('')}</div>`:'<div></div>';
+  return `<div class="ar-mid ${G.phase==='play'?(mineTurn?'mine':'theirs'):''} ${G.stack.length?'stk':''}" style="--sn:${G.stack.length}"><div class="ar-ladder" aria-label="Turn steps">${steps}</div>
+    <div class="ar-instr ${G.over?'over':''}" role="status" title="${esc(instruction(G,me))}"><span class="tn">${G.phase==='mulligan'?'Opening hands':`Turn ${G.turn} · ${esc(G.players[G.active].name)}`}</span>${esc(instruction(G,me))}</div>${stack}</div>`;
 }
 /* ---------- stops and auto-pass (Arena-style) ----------
    On your turn Spellbench stops in the steps marked with a red dot; on the opponent's turn it stops only in marked
@@ -4716,28 +4882,32 @@ function autoPass(){
 function drawArrows(){
   const svg=$('#ararrows'), board=$('#gboard'), G=S.game; if(!svg||!board||!G) return;
   svg.querySelectorAll('path.ar').forEach(x=>x.remove());
-  const B=board.getBoundingClientRect();
+  const B=board.getBoundingClientRect(), seenA=new Set();
   const el=sel=>{const e=board.querySelector(sel); if(!e) return null; const r=e.getBoundingClientRect(); return r.width?{x:r.left-B.left+r.width/2,y:r.top-B.top+r.height/2,h:r.height}:null;};
   const card=i=>el(`.ar-field [data-iid="${i}"]`)||el(`.ar-stack [data-iid="${i}"]`), pl=p=>el(`[data-pbadge="${p}"],[data-tp="${p}"]`);
   const add=(a,b,cls)=>{if(!a||!b) return; const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, dx=b.x-a.x, dy=b.y-a.y, bend=Math.min(80,Math.hypot(dx,dy)*0.18);
     const cx=mx-dy/Math.hypot(dx,dy||1)*bend, cy=my+dx/Math.hypot(dx,dy||1)*bend;
     const p=document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('d',`M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`);
-    const k=cls.split(' ')[0]; p.setAttribute('class','ar '+cls); p.setAttribute('marker-end',`url(#ah-${k})`); svg.append(p);};
+    const k=cls.split(' ')[0], key=cls+'|'+Math.round(a.x)+','+Math.round(a.y)+'>'+Math.round(b.x)+','+Math.round(b.y); seenA.add(key);
+    p.setAttribute('class','ar '+cls+(FX.arrows.has(key)?'':' new')); p.setAttribute('marker-end',`url(#ah-${k})`); svg.append(p);};
   const C=G.combat;
   if(C&&C.att&&C.att.length){const d=opp(G,G.active);
     for(const a of C.att){const bl=(C.blk||{})[a]||[]; if(bl.length) bl.forEach(b=>add(card(b),card(a),'blk')); else if(!Object.values(S.blocks).includes(a)) add(card(a),pl(d),'atk');}
     for(const [b,a] of Object.entries(S.blocks)) add(card(b),card(a),'blk pend');}
   for(const it of G.stack) for(const t of it.tg||[]){const src=el(`.ar-stack [data-iid="${it.iid}"]`); add(src,t.kind==='player'?pl(t.p):card(t.iid),'tgt');}
+  FX.arrows=seenA;
 }
 window.addEventListener('resize',()=>{if(route()==='play') drawArrows();});
 document.addEventListener('scroll',e=>{if(e.target.closest&&e.target.closest('#gboard')) requestAnimationFrame(drawArrows);},true);
 /* ---------- motion: every card glides from where it was to where it is now ---------- */
 function arSnapshot(){
   const b=$('#gboard'); if(!b) return null; const map=new Map();
-  b.querySelectorAll('[data-iid]').forEach(el=>{const i=el.dataset.iid; if(map.has(i)) return; const r=el.getBoundingClientRect(); if(r.width) map.set(i,{r,z:el.closest('.ar-hand')?'hand':el.closest('.ar-stack')?'stack':el.closest('.pile2')?'pile':'field'});});
+  b.querySelectorAll('[data-iid]').forEach(el=>{const i=el.dataset.iid; if(map.has(i)&&!(map.get(i).z==='stack'&&!el.closest('.ar-stack'))) return; const r=el.getBoundingClientRect(); if(r.width) map.set(i,{r,el,ow:el.offsetWidth||r.width,tap:el.classList.contains('tapped'),z:el.closest('.ar-hand')?'hand':el.closest('.ar-stack')?'stack':el.closest('.pile2')?'pile':el.closest('.ar-ohand')?'ohand':'field'});});
+  const zr={}; b.querySelectorAll('.pile2[data-pile]').forEach(el=>{zr[el.dataset.pile+el.dataset.p]=el.getBoundingClientRect();});
+  const hd=b.querySelector('.ar-hand'), oh=b.querySelector('.ar-ohand');
   const lib=b.querySelector('.ar-bottom .pile2.library'), olib=b.querySelector('.ar-opp-top .pile2.library');
   const G=S.game, dmg={}; for(const [i,k] of Object.entries(G.cards)) if(k.dmg) dmg[i]=k.dmg;
-  return {map,lib:lib&&lib.getBoundingClientRect(),olib:olib&&olib.getBoundingClientRect(),dmg};
+  return {map,zr,hand:hd&&hd.getBoundingClientRect(),ohand:oh&&oh.getBoundingClientRect(),lib:lib&&lib.getBoundingClientRect(),olib:olib&&olib.getBoundingClientRect(),dmg};
 }
 function arAnimate(prev){
   const b=$('#gboard'); if(!b||!prev) return; const G=S.game, seen=new Set();
@@ -4757,6 +4927,658 @@ function arAnimate(prev){
   /* damage numbers */
   for(const [i,k] of Object.entries(G.cards)){const d=(k.dmg||0)-(prev.dmg[i]||0); if(d>0){const el=b.querySelector(`.ar-field [data-iid="${i}"]`); if(el){const f=document.createElement('span'); f.className='dmgfloat'; f.textContent='−'+d; el.append(f); setTimeout(()=>f.remove(),1200);}}}
 }
+/*FX-START*/
+/* ====================================================================================================
+   1.1.0 · the table pass
+   Version and what's new · settings · table sound · what happened since the last redraw · impact and
+   motion · the match on the whole screen.
+   Everything in this block is decoration on top of the game. It reads the game and never changes it,
+   and every entry point runs inside fxSafe, so if an effect ever fails the game carries on without it.
+   ==================================================================================================== */
+const APP={name:'Spellbench Web',version:'1.1.0',date:'2026-12-10',archived:false};
+/* newest first; shown under Versions in the Spellbench menu */
+const CHANGES=[
+  {v:'1.1.0',date:'2026-12-10',title:'The table pass',sum:'The table has sound, impact and the whole screen now.',items:[
+    'Sound on the table: draws, lands, spells (each colour has its own), attacks, blocks, hits, deaths, turns, winning and losing. Volume and an off switch are in the Spellbench menu under Sound and effects, and on the speaker button at the table.',
+    'Impact and motion: attackers step forward and lunge, hits flash and shake the table, creatures that die break apart, spells fly to their targets, life totals count up and down, and each turn opens with a banner. Motion can be set to Full, Simple or Off.',
+    'The match gets the whole screen: the site bar steps aside during a game (the Spellbench logo at the top left opens the menu), cards grow to fit the window, the stack is large enough to read, and F switches full screen on and off.',
+    'Versions: this screen. Earlier versions stay in the Spellbench folder; you can open one, or have Spellbench always start with it.'
+  ]},
+  {v:'1.0.0',date:'2026-12-09',title:'First numbered version',sum:'Everything Spellbench Web did on 9 December 2026.',items:[
+    'Deck builder, collection and sealed openings, the referee for every format, the Arena-style table, the computer opponent, watch mode, table mats, music and backups.'
+  ]}
+];
+const STEP_SHORT={upkeep:'Upk',draw:'Draw',main1:'Main 1',begincombat:'Combat',attackers:'Attack',blockers:'Block',damage:'Damage',endcombat:'End cmb',main2:'Main 2',end:'End'};
+const BRAND_SVG='<svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="3.5" r="2.8" fill="var(--mW)" stroke="var(--line)"/><circle cx="18.6" cy="9" r="2.8" fill="var(--mU)"/><circle cx="15.7" cy="18" r="2.8" fill="var(--mB)"/><circle cx="6.3" cy="18" r="2.8" fill="var(--mR)"/><circle cx="3.4" cy="9" r="2.8" fill="var(--mG)"/></svg>';
+const ICO={
+  snd:'<path d="M2 6v4h3l4 3V3L5 6z"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13.3 3.6a6 6 0 0 1 0 8.8"/>',
+  mute:'<path d="M2 6v4h3l4 3V3L5 6z"/><path d="M11.5 6l3 4M14.5 6l-3 4"/>',
+  fs:'<path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/>',
+  fsx:'<path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/>',
+  log:'<path d="M3 3h10M3 6.5h10M3 10h6M3 13.5h8"/>',
+  undo:'<path d="M5 3L2 6l3 3"/><path d="M2 6h7a4 4 0 0 1 0 8H6"/>',
+  panel:'<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6.5 2.5v11"/>',
+  plus:'<path d="M8 3v10M3 8h10"/>',
+  more:'<path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/>'
+};
+function ico(n){return `<svg class="ico" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]||''}</svg>`;}
+
+/* ---------- settings (browser storage key sb.fx; older versions ignore it) ---------- */
+const FXDEF={snd:true,vol:.6,motion:'auto',shake:true,imm:true,autofs:false};
+function fxs(){return Object.assign({},FXDEF,load('sb.fx',{}));}
+function fxSet(o){save('sb.fx',Object.assign({},load('sb.fx',{}),o));}
+/* full = everything · reduced = cards only glide, as before 1.1 · off = nothing moves */
+function fxMotion(){const m=fxs().motion; return m==='full'||m==='reduced'||m==='off'?m:(matchMedia('(prefers-reduced-motion: reduce)').matches?'off':'full');}
+/* the whole-screen layout needs a window of some size; smaller ones keep the 1.0 layout */
+function fxImm(){return !!fxs().imm&&innerWidth>=980&&innerHeight>=560;}
+function fxSafe(f,d){try{return f();}catch(e){try{console.warn('Spellbench effects:',e);}catch(_){} return d;}}
+const FX={prev:null,skip:false,until:0,k:1,lite:false,lt:{},arrows:new Set()};
+function fxHold(){return Math.max(0,Math.min(2400,FX.until-performance.now()));}
+
+function openFxSettings(){
+  const c=fxs(), mo=fxMotion(), osRM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const chk=(k,label)=>`<label style="display:flex;gap:9px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-fxset="${k}" ${c[k]?'checked':''} style="margin-top:3px;flex:none"><span>${label}</span></label>`;
+  openModal(`<span class="label">Table</span><h2>Sound and effects</h2>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      ${chk('snd','Table sound: draws, lands, spells, combat and turns')}
+      <div class="fxrow"><span class="label">Volume</span><input type="range" min="0" max="100" value="${Math.round(c.vol*100)}" data-fxvol aria-label="Table sound volume"><button class="btn sm" data-fxtest>Play a sample</button></div>
+      <div class="fl"><span class="label">Motion</span><div class="seg" role="tablist">${[['full','Full'],['reduced','Simple'],['off','Off']].map(([v,l])=>`<button data-fxmo="${v}" class="${mo===v?'on':''}">${l}</button>`).join('')}</div>
+        <span class="hint">Full: lunges, hits, flying spells and turn banners. Simple: cards only glide to their new place, as they did before 1.1. Off: nothing moves.${osRM&&c.motion==='auto'?' Your system asks for less motion, so this starts at Off.':''}</span></div>
+      ${chk('shake','Shake the table on big hits')}
+      ${chk('imm','Give the match the whole screen: the site bar steps aside and the cards grow to fit the window')}
+      ${chk('autofs','Go full screen when a game starts')}
+      <div class="row-wrap"><button class="btn" data-fxfs>Full screen now (F)</button><button class="btn" data-fxmusic>Music…</button></div>
+      <p class="hint" style="margin:0">Motion and the whole-screen layout apply to the Arena-style table. Table sound also plays on the classic table. Music has its own volume under Music.</p>
+    </div>
+    <div class="foot"><button class="btn pri" data-modal-close>Done</button></div>`,'narrow');
+  const redraw=()=>{ if(route()==='play'&&S.game&&!S.setupOpen) renderTable(true); else matchChrome(); };
+  document.querySelectorAll('[data-fxset]').forEach(i=>i.onchange=()=>{fxSet({[i.dataset.fxset]:i.checked}); if(i.dataset.fxset==='snd'&&i.checked){SND.armed=true; snd('turn',{mine:true});} redraw();});
+  document.querySelectorAll('[data-fxmo]').forEach(b=>b.onclick=()=>{fxSet({motion:b.dataset.fxmo}); document.querySelectorAll('[data-fxmo]').forEach(x=>x.classList.toggle('on',x===b)); redraw();});
+  const v=document.querySelector('[data-fxvol]'); v.oninput=()=>{fxSet({vol:v.value/100});}; v.onchange=()=>{SND.armed=true; snd('enter',{col:'G'});};
+  document.querySelector('[data-fxtest]').onclick=()=>{SND.armed=true; [['cast',{col:'R'},0],['spell',{col:'R'},420],['hit',{n:3},700],['attack',{},1150],['block',{},1500],['face',{n:4},1850],['turn',{mine:true},2500]].forEach(([n,o,d])=>snd(n,o,d));
+    if(!fxs().snd) toast('Table sound is switched off. Tick the box above to hear it.');};
+  document.querySelector('[data-fxfs]').onclick=()=>fxFullscreen(true);
+  document.querySelector('[data-fxmusic]').onclick=()=>openMusic();
+}
+
+/* ---------- versions: what's new, earlier versions kept next to Spellbench, and which one opens ---------- */
+function verFileOK(f){return f==='spellbench.html'||/^spellbench-web-[0-9][0-9a-z.\-]*\.html$/i.test(String(f||''));}
+const verDate=s=>{try{return new Date(s+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'});}catch(e){return s||'';}};
+async function verList(){
+  if(location.protocol==='file:') return null;
+  try{const r=await fetch('versions.json',{cache:'no-store'}); if(!r.ok) return null; const j=await r.json(); return j&&Array.isArray(j.versions)?j.versions.filter(v=>v&&v.v&&verFileOK(v.file)):null;}catch(e){return null;}
+}
+async function openVersions(){
+  const list=await verList(), pin=localStorage.getItem('spellbench.pin')||'';
+  const cur=CHANGES.find(c=>c.v===APP.version)||CHANGES[0], others=(list||[]).filter(v=>v.v!==APP.version);
+  openModal(`<span class="label">Spellbench Web</span><h2>Versions</h2>
+    <div class="verrow cur"><span class="vn">${APP.version}</span><span class="vt"><b>${esc(cur.title)}</b><small>${esc(verDate(APP.date))} · the version you’re using${APP.archived?', an earlier one':''}</small></span>${APP.archived?`<button class="btn sm pri" data-vergo="spellbench.html?latest">Open the newest</button>`:''}</div>
+    <div><div class="label" style="margin-bottom:6px">New in ${APP.version}</div><ul class="vernew">${cur.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+    ${others.length?`<div><div class="label" style="margin-bottom:6px">${APP.archived?'Other versions':'Earlier versions'} in your Spellbench folder</div><div class="verlist">${others.map(v=>`<div class="verrow"><span class="vn">${esc(v.v)}</span><span class="vt"><b>${esc(v.title||'')}</b><small>${esc(v.date?verDate(v.date):'')}${v.v===pin?' · opens when Spellbench starts':''}</small></span><button class="btn sm" data-vergo="${v.file==='spellbench.html'?'spellbench.html?latest':esc(v.file)}">Open</button>${APP.archived||v.file==='spellbench.html'?'':(v.v===pin?`<button class="btn sm" data-verpin="">Stop opening it at start</button>`:`<button class="btn sm ghost" data-verpin="${esc(v.v)}" title="Open this version every time Spellbench starts, until you change it back here">Always open</button>`)}</div>`).join('')}</div></div>`
+      :`<p class="hint" style="margin:0">${location.protocol==='file:'?'Earlier versions are listed when Spellbench is started with Start Spellbench Web.bat.':'No earlier versions were found next to Spellbench (the file versions.json lists them).'}</p>`}
+    <p class="hint" style="margin:0">Going back is safe: every version uses the same decks, collection, saved game and settings, and an earlier version leaves alone what later ones added. Each version is also kept on GitHub (this one as the branch release/web-${APP.version}).</p>
+    <div class="foot"><button class="btn pri" data-modal-close>Close</button></div>`,'narrow');
+  document.querySelectorAll('[data-vergo]').forEach(b=>b.onclick=()=>{location.href=b.dataset.vergo;});
+  document.querySelectorAll('[data-verpin]').forEach(b=>b.onclick=()=>{const v=b.dataset.verpin;
+    if(v) localStorage.setItem('spellbench.pin',v); else localStorage.removeItem('spellbench.pin'); openVersions();
+    toast(v?`Spellbench will open version ${v} when it starts. Change it back under Versions.`:'Spellbench opens the newest version again.');});
+}
+/* once, the first time a new version runs: back up what the last version left, then say what changed */
+function verNote(){
+  const cur=CHANGES[0]; document.getElementById('vernote')?.remove();
+  const d=document.createElement('div'); d.id='vernote'; d.setAttribute('role','status');
+  d.innerHTML=`<span class="label">Updated</span><h3>Spellbench Web ${APP.version}</h3><span>${esc(cur.sum)}</span><span class="muted" data-vnbk hidden></span>
+    <div class="row-wrap"><button class="btn sm pri" data-vn="new">What’s new</button><button class="btn sm" data-vn="fx">Sound and effects</button><button class="btn sm ghost" data-vn="x">Close</button></div>`;
+  document.body.append(d);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-vn]'); if(!b) return; e.stopPropagation(); d.remove(); if(b.dataset.vn==='new') openVersions(); else if(b.dataset.vn==='fx') openFxSettings();});
+  setTimeout(()=>d.remove(),60000);
+  /* the backup needs the launcher; wait for it to answer */
+  let n=0; const t=setInterval(()=>{ if(++n>25){clearInterval(t); return;} if(!S.srv||BK.busy) return; clearInterval(t);
+    bkNow('manual').then(ok=>{const s=d.querySelector('[data-vnbk]'); if(ok&&s){s.hidden=false; s.textContent='Your decks, collection and saved game were backed up first (Backups shows it as made just now).';}}); },800);
+}
+/* an earlier version is set to open: say so, wait a moment, then hand over */
+function verPinNotice(v){
+  const d=document.createElement('div'); d.id='verpin'; let left=5;
+  d.innerHTML=`<div class="sheet narrow" role="dialog" aria-modal="true"><span class="label">Versions</span><h2>Opening version ${esc(v.v)}</h2>
+    <p style="margin:0">Spellbench is set to always open version ${esc(v.v)}. The newest is ${APP.version}.</p>
+    <div class="foot"><button class="btn" data-vp="new">Use the newest from now on</button><button class="btn" data-vp="once">Newest, just this time</button><button class="btn pri" data-vp="go">Open ${esc(v.v)} <span data-vpn>(${left})</span></button></div></div>`;
+  document.body.append(d);
+  const go=()=>{location.href=v.file;};
+  const t=setInterval(()=>{left--; const s=d.querySelector('[data-vpn]'); if(s) s.textContent=`(${left})`; if(left<=0){clearInterval(t); go();}},1000);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-vp]'); if(!b) return; e.stopPropagation(); clearInterval(t); const k=b.dataset.vp;
+    if(k==='go'){go(); return;} if(k==='new'){localStorage.removeItem('spellbench.pin'); toast('Spellbench opens the newest version again.');} d.remove();});
+}
+function verBoot(){
+  const here=decodeURIComponent(location.pathname.split('/').pop()||'');
+  APP.archived=/^spellbench-web-\d/i.test(here);
+  if(APP.archived||location.protocol==='file:') return;
+  let seen=null; try{seen=localStorage.getItem('spellbench.ver'); if(seen!==APP.version) localStorage.setItem('spellbench.ver',APP.version);}catch(e){return;}
+  if(seen!==APP.version) verNote();
+  const pin=localStorage.getItem('spellbench.pin');
+  if(!pin||pin===APP.version||/[?&]latest\b/.test(location.search)) return;
+  verList().then(list=>{
+    const v=(list||[]).find(x=>x.v===pin&&x.file!=='spellbench.html');
+    if(!v){localStorage.removeItem('spellbench.pin'); toast(`Version ${pin} isn’t in the Spellbench folder any more, so the newest version opened.`); return;}
+    verPinNotice(v);
+  });
+}
+
+/* ---------- table sound: made with Web Audio, nothing recorded ---------- */
+const SND={g:null,armed:false,last:{}};
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{SND.armed=true;},true));   /* browsers allow sound only after a click or a key */
+function sndGraph(c){
+  const out=c.createGain(), pre=c.createGain(), comp=c.createDynamicsCompressor(), dry=c.createGain(), send=c.createGain(), rev=c.createConvolver(), wet=c.createGain();
+  pre.gain.value=2.3;                                  /* lift everything to sit above the music; the compressor keeps busy moments in check */
+  comp.threshold.value=-15; comp.knee.value=14; comp.ratio.value=5; comp.attack.value=.004; comp.release.value=.2;
+  /* a small room, generated: decaying noise */
+  const len=Math.floor(c.sampleRate*1.2), ir=c.createBuffer(2,len,c.sampleRate), ramp=c.sampleRate*.006;
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.4)*Math.min(1,i/ramp);}
+  rev.buffer=ir; wet.gain.value=.42;
+  /* a last soft ceiling, so that nothing can clip however much happens at once */
+  const lim=c.createWaveShaper(), N=1025, cv=new Float32Array(N);
+  for(let i=0;i<N;i++){const x=i/(N-1)*2-1, a=Math.abs(x); cv[i]=Math.sign(x)*(a<.75?a:.75+.21*Math.tanh((a-.75)/.21));}
+  lim.curve=cv;
+  dry.connect(out); send.connect(rev); rev.connect(wet); wet.connect(out); out.connect(pre); pre.connect(comp); comp.connect(lim); lim.connect(c.destination);
+  const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate), nd=nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+  return {c,out,dry,send,nb};
+}
+function vOut(g,node,send,pan){
+  let n=node;
+  if(pan&&g.c.createStereoPanner){const p=g.c.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,pan)); n.connect(p); n=p;}
+  n.connect(g.dry);
+  if(send>0){const s=g.c.createGain(); s.gain.value=send; n.connect(s); s.connect(g.send);}
+}
+/* a burst of filtered noise; f2 sweeps the filter */
+function vN(g,t,o){
+  const {f=1800,f2=0,q=1,type='bandpass',vol=.2,a=.004,d=.08,send=.15,pan=0}=o||{};
+  const c=g.c, s=c.createBufferSource(); s.buffer=g.nb; s.loop=true;
+  const fl=c.createBiquadFilter(); fl.type=type; fl.Q.value=q; fl.frequency.setValueAtTime(f,t); if(f2) fl.frequency.exponentialRampToValueAtTime(f2,t+a+d);
+  const gn=c.createGain(); gn.gain.setValueAtTime(.0001,t); gn.gain.linearRampToValueAtTime(vol,t+a); gn.gain.exponentialRampToValueAtTime(.0001,t+a+d);
+  s.connect(fl); fl.connect(gn); vOut(g,gn,send,pan); s.start(t,Math.random()); s.stop(t+a+d+.03);
+}
+/* a pitched voice; f2 glides the pitch, lp softens the edge */
+function vT(g,t,f,o){
+  const {f2=0,type='sine',vol=.15,a=.005,d=.3,send=.2,pan=0,det=0,lp=0}=o||{};
+  const c=g.c, os=c.createOscillator(); os.type=type; os.frequency.setValueAtTime(f,t); if(f2) os.frequency.exponentialRampToValueAtTime(f2,t+a+d); if(det) os.detune.value=det;
+  const gn=c.createGain(); gn.gain.setValueAtTime(.0001,t); gn.gain.linearRampToValueAtTime(vol,t+a); gn.gain.exponentialRampToValueAtTime(.0001,t+a+d);
+  let n=os; if(lp){const fl=c.createBiquadFilter(); fl.type='lowpass'; fl.frequency.value=lp; n.connect(fl); n=fl;}
+  n.connect(gn); vOut(g,gn,send,pan); os.start(t); os.stop(t+a+d+.03);
+}
+/* each colour of magic has its own voice: white bells, blue water, black depth, red fire, green wood, metal for colourless, gold for many colours */
+const SCOL={
+  W:(g,t,v,p)=>{[880,1318.5,1760].forEach((f,i)=>vT(g,t+i*.014,f,{type:'triangle',vol:v*(.5-.13*i),d:.5,send:.55,pan:p}));},
+  U:(g,t,v,p)=>{vT(g,t,523.3,{f2:1046.5,vol:v*.42,a:.02,d:.3,send:.55,pan:p}); vT(g,t+.05,784,{f2:1568,vol:v*.2,a:.02,d:.28,send:.55,pan:p}); vN(g,t,{f:5200,type:'highpass',q:.5,vol:v*.13,a:.05,d:.28,send:.4,pan:p});},
+  B:(g,t,v,p)=>{vT(g,t,110,{f2:82.4,type:'sawtooth',lp:520,vol:v*.55,a:.02,d:.5,send:.4,pan:p}); vT(g,t,164.8,{f2:155.6,type:'triangle',vol:v*.3,a:.03,d:.45,send:.45,pan:p}); vN(g,t,{f:300,type:'lowpass',q:.7,vol:v*.2,a:.04,d:.3,send:.3,pan:p});},
+  R:(g,t,v,p)=>{vN(g,t,{f:420,f2:2800,q:.8,vol:v*.95,a:.02,d:.26,send:.3,pan:p}); vT(g,t,196,{f2:98,type:'square',lp:720,vol:v*.42,d:.22,send:.2,pan:p}); vN(g,t+.05,{f:3600,q:2,vol:v*.25,a:.004,d:.05,send:.2,pan:p});},
+  G:(g,t,v,p)=>{vT(g,t,293.7,{vol:v*.55,d:.34,send:.3,pan:p}); vT(g,t,587.3,{vol:v*.24,d:.16,send:.3,pan:p}); vT(g,t+.07,440,{vol:v*.2,d:.26,send:.35,pan:p}); vN(g,t,{f:2400,q:1.2,vol:v*.1,d:.06,send:.2,pan:p});},
+  C:(g,t,v,p)=>{vT(g,t,1244.5,{type:'square',lp:3000,vol:v*.3,d:.24,send:.5,pan:p}); vT(g,t,1661.2,{type:'square',lp:3600,vol:v*.18,d:.2,send:.5,pan:p,det:9}); vN(g,t,{f:4200,q:3,vol:v*.16,a:.002,d:.04,send:.3,pan:p}); vT(g,t,311.1,{vol:v*.25,d:.2,send:.3,pan:p});},
+  M:(g,t,v,p)=>{[587.3,740,880,1174.7].forEach((f,i)=>vT(g,t+i*.035,f,{type:'triangle',vol:v*.3,d:.5,send:.55,pan:p}));}
+};
+const sCol=(g,t,o,v)=>(SCOL[o.col]||SCOL.C)(g,t,v,o.pan||0);
+const SOUNDS={
+  draw:(g,t,o)=>{vN(g,t,{f:3300,f2:1700,q:.9,vol:.15,a:.012,d:.09,send:.08,pan:o.pan});},
+  land:(g,t,o)=>{vT(g,t,132,{f2:62,vol:.3,d:.17,send:.15,pan:o.pan}); vN(g,t,{f:520,type:'lowpass',q:.7,vol:.17,d:.06,send:.15,pan:o.pan});},
+  cast:(g,t,o)=>{vN(g,t,{f:480,f2:2600,q:.9,vol:.17,a:.07,d:.2,send:.3,pan:o.pan}); sCol(g,t+.06,o,.22);},
+  enter:(g,t,o)=>{const w=Math.min(1.5,.8+.1*(o.n||2)); vT(g,t,150,{f2:56,vol:.3*w,d:.2,send:.2,pan:o.pan}); vN(g,t,{f:700,type:'lowpass',vol:.14*w,d:.07,pan:o.pan}); sCol(g,t+.03,o,.13);},
+  spell:(g,t,o)=>{sCol(g,t,o,.34);},
+  ability:(g,t,o)=>{vT(g,t,659.3,{f2:988,type:'triangle',vol:.12,d:.16,send:.4,pan:o.pan}); vN(g,t,{f:2800,q:1.5,vol:.06,d:.05,pan:o.pan});},
+  counter:(g,t,o)=>{vN(g,t,{f:5200,f2:600,q:.7,vol:.2,a:.01,d:.32,send:.35}); vT(g,t,622,{f2:185,type:'triangle',vol:.14,d:.32,send:.35});},
+  attack:(g,t,o)=>{vN(g,t,{f:1500,f2:300,q:.8,vol:.16,a:.03,d:.2,send:.25}); vT(g,t+.05,92,{f2:55,vol:.26,d:.24,send:.2}); vT(g,t+.05,138,{f2:92,type:'triangle',vol:.08,d:.2,send:.2});},
+  block:(g,t,o)=>{vT(g,t,523.3,{type:'square',lp:2400,vol:.1,d:.11,send:.45}); vT(g,t+.006,784,{type:'square',lp:2800,vol:.07,d:.09,send:.45}); vN(g,t,{f:3000,q:2,vol:.1,a:.002,d:.03}); vT(g,t,180,{f2:120,vol:.14,d:.1});},
+  hit:(g,t,o)=>{const w=Math.min(1,.5+.11*(o.n||1)); vT(g,t,190,{f2:52,vol:.36*w,d:.13,send:.15,pan:o.pan}); vN(g,t,{f:950,type:'lowpass',vol:.26*w,d:.06,send:.15,pan:o.pan}); vN(g,t,{f:2600,q:1.2,vol:.08*w,a:.002,d:.04,pan:o.pan});},
+  face:(g,t,o)=>{const w=Math.min(1,.55+.08*(o.n||1)); vT(g,t,118,{f2:36,vol:.5*w,d:.3,send:.3}); vN(g,t,{f:600,type:'lowpass',vol:.3*w,d:.1,send:.3}); vT(g,t,61,{type:'triangle',vol:.2*w,d:.4,send:.2});},
+  heal:(g,t,o)=>{[659.3,880,1108.7].forEach((f,i)=>vT(g,t+i*.07,f,{vol:.1,d:.4,send:.55,pan:o.pan}));},
+  die:(g,t,o)=>{vT(g,t,300,{f2:70,type:'triangle',vol:.24,d:.34,send:.4,pan:o.pan}); vN(g,t+.02,{f:900,f2:240,q:.7,vol:.2,a:.02,d:.28,send:.4,pan:o.pan});},
+  exile:(g,t,o)=>{vT(g,t,420,{f2:1700,vol:.12,a:.02,d:.3,send:.6,pan:o.pan}); vN(g,t,{f:6000,type:'highpass',vol:.08,a:.04,d:.3,send:.5,pan:o.pan});},
+  bounce:(g,t,o)=>{vT(g,t,330,{f2:660,vol:.17,d:.12,send:.3,pan:o.pan}); vN(g,t,{f:2600,q:1,vol:.09,d:.07,pan:o.pan});},
+  discard:(g,t,o)=>{vN(g,t,{f:2200,f2:900,q:.9,vol:.16,a:.008,d:.1,pan:o.pan});},
+  tap:(g,t,o)=>{vN(g,t,{f:3400,q:1.6,vol:.14,a:.002,d:.035,send:.05,pan:o.pan}); vT(g,t,1900,{type:'triangle',vol:.02,d:.03,send:.05,pan:o.pan});},
+  untap:(g,t)=>{vN(g,t,{f:2600,f2:3900,q:1,vol:.1,a:.03,d:.1,send:.1});},
+  token:(g,t,o)=>{[1318.5,1760,2093].forEach((f,i)=>vT(g,t+i*.04,f,{vol:.07,d:.2,send:.5,pan:o.pan}));},
+  turn:(g,t,o)=>{ if(o.mine){vT(g,t,587.3,{type:'triangle',vol:.1,d:.5,send:.6}); vT(g,t+.11,880,{type:'triangle',vol:.1,d:.7,send:.6});} else {vT(g,t,392,{type:'triangle',vol:.12,d:.55,send:.6}); vT(g,t,293.7,{type:'triangle',vol:.07,d:.5,send:.6});} },
+  shuffle:(g,t)=>{let x=0; for(let i=0;i<16;i++){vN(g,t+x,{f:2600+Math.random()*900,q:1.4,vol:.13,a:.002,d:.03,send:.1,pan:i%2?.15:-.15}); x+=.05-.0018*i;} vN(g,t+x+.05,{f:1400,f2:600,q:.8,vol:.16,a:.01,d:.12});},
+  win:(g,t)=>{[587.3,740,880,1174.7].forEach((f,i)=>vT(g,t+i*.11,f,{type:'triangle',vol:.14,d:.9,send:.6})); [293.7,440,587.3,740].forEach(f=>vT(g,t+.5,f,{vol:.08,a:.04,d:1.4,send:.6})); vN(g,t+.44,{f:7000,type:'highpass',vol:.06,a:.02,d:.9,send:.5});},
+  lose:(g,t)=>{[440,392,329.6,261.6].forEach((f,i)=>vT(g,t+i*.2,f,{type:'triangle',vol:.12,d:.7,send:.6})); vT(g,t+.75,65.4,{type:'sawtooth',lp:300,vol:.2,a:.05,d:1.2,send:.5});},
+  ui:(g,t)=>{vT(g,t,740,{type:'triangle',vol:.06,d:.05,send:.1}); vN(g,t,{f:3000,q:2,vol:.04,a:.002,d:.02,send:.05});},
+  target:(g,t)=>{vT(g,t,1318.5,{vol:.09,d:.09,send:.4});},
+  deny:(g,t)=>{vT(g,t,150,{f2:110,type:'square',lp:500,vol:.1,d:.14,send:.1});}
+};
+/* play a sound now, or in `delay` milliseconds (scheduled on the audio clock, so it stays in time with the picture) */
+function snd(name,o,delay){
+  fxSafe(()=>{
+    const cfg=fxs(); if(!cfg.snd||!SND.armed||!SOUNDS[name]) return;
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended') AC.resume();
+    if(!SND.g||SND.g.c!==AC) SND.g=sndGraph(AC);
+    SND.g.out.gain.value=Math.max(0,Math.min(1,cfg.vol));
+    const at=AC.currentTime+Math.max(0,delay||0)/1000+.004, key=name+((o&&o.col)||'');
+    if(SND.last[key]!=null&&Math.abs(at-SND.last[key])<.04) return;      /* the same sound twice at once would only be louder */
+    SND.last[key]=at;
+    SOUNDS[name](SND.g,at,o||{});
+  });
+}
+document.addEventListener('click',e=>{ if(route()==='play'&&e.target.closest&&e.target.closest('.ctl-btns .btn')) snd('ui'); },true);
+
+/* ---------- what happened since the table was last drawn ---------- */
+const FXZ=['library','hand','battlefield','graveyard','exile','command'];
+function fxView(G){
+  const zone={}, ctl={}, tap={}, dmg={};
+  G.players.forEach((P,p)=>{ for(const z of FXZ) for(const i of P.zones[z]){zone[i]=z; ctl[i]=p;} });
+  for(const it of G.stack) if(it.ab==null){zone[it.iid]='stack'; ctl[it.iid]=it.p;}
+  for(const i in zone) if(zone[i]==='battlefield'){const k=G.cards[i]; if(!k) continue; if(k.tapped) tap[i]=1; if(k.dmg) dmg[i]=k.dmg;}
+  const seen={}, stack=G.stack.map(it=>{const s=it.iid+'|'+(it.ab==null?'s':it.ab); seen[s]=(seen[s]||0)+1;
+    return {key:s+'|'+seen[s],iid:it.iid,ab:it.ab==null?null:it.ab,p:it.p,tg:(it.tg||[]).filter(Boolean).map(t=>t.kind==='player'?{kind:'player',p:t.p}:{kind:'card',iid:t.iid})};});
+  const C=G.combat;
+  return {turn:G.turn,active:G.active,step:G.step,phase:G.phase,over:G.over?{winner:G.over.winner}:null,
+    life:G.players.map(P=>P.life),poison:G.players.map(P=>P.poison||0),zone,ctl,tap,dmg,stack,
+    combat:C?{att:(C.att||[]).slice(),blk:JSON.parse(JSON.stringify(C.blk||{})),declared:!!C.declared,blocked:!!C.blocked}:null,
+    logLen:G.log.length,logTop:G.log[0]||''};
+}
+function fxDiff(G,full){
+  const none={ev:[],a:null,b:null};
+  const J=Array.isArray(G.fxj)?G.fxj:[]; G.fxj=[];                    /* the referee's damage notes: read once */
+  const b=fxSafe(()=>fxView(G),null), a=FX.prev; FX.prev=b;
+  const skip=FX.skip; FX.skip=false;
+  const k=G.watch&&S.W?1/Math.max(.5,S.W.speed||1):1; FX.k=Math.min(1.5,k); FX.lite=k<.3;     /* watching at 4× and 8×: only the essentials */
+  if(!a||!b||full||skip){ if(full||skip){FX.lt={}; FX.until=0;} return none; }
+  return {ev:fxSafe(()=>fxEvents(a,b,G,J),[]),a,b};
+}
+function fxEvents(a,b,G,J){
+  const ev=[], landCard=i=>{const k=G.cards[i]; return !!(k&&isLandC(G.db[k.id]));};
+  const nNew=b.logLen<300?b.logLen-a.logLen:G.log.indexOf(a.logTop), fresh=G.log.slice(0,Math.max(0,Math.min(40,nNew)));
+  const said=(i,re)=>{const n=cname(G,i); return fresh.some(l=>re.test(l)&&l.includes(n));};
+  if(b.turn!==a.turn) ev.push({t:'turn',p:b.active});
+  else if(a.phase==='mulligan'&&b.phase==='play') ev.push({t:'turn',p:b.active,first:true});
+  /* the stack: what was added on top, what left it */
+  let n=0; while(n<a.stack.length&&n<b.stack.length&&a.stack[n].key===b.stack[n].key) n++;
+  for(const it of b.stack.slice(n)) ev.push({t:'cast',iid:it.iid,p:it.p,ab:it.ab,tg:it.tg,from:a.zone[it.iid]||null});
+  for(const it of a.stack.slice(n).reverse()){
+    if(it.ab!=null){ev.push({t:'ability',iid:it.iid,p:it.p,tg:it.tg}); continue;}
+    const z=b.zone[it.iid];
+    if(z==='battlefield') ev.push({t:'enter',iid:it.iid,p:b.ctl[it.iid],tg:it.tg,from:'stack'});
+    else ev.push({t:said(it.iid,/counter/i)?'counter':'spell',iid:it.iid,p:it.p,tg:it.tg,to:z||null});
+  }
+  /* cards that changed zone */
+  const mv=[];
+  for(const i in b.zone){const za=a.zone[i], zb=b.zone[i]; if(za===zb&&a.ctl[i]===b.ctl[i]) continue; mv.push({iid:i,za,zb,pa:a.ctl[i],pb:b.ctl[i]});}
+  for(const i in a.zone) if(!(i in b.zone)) mv.push({iid:i,za:a.zone[i],zb:null,pa:a.ctl[i],pb:null});
+  const dealt=mv.filter(m=>m.za==='library'&&m.zb==='hand').length;
+  if((b.phase==='mulligan'||a.phase==='mulligan')&&dealt>=4||mv.length>24) ev.push({t:'shuffle'});
+  for(const m of mv){ const {iid,za,zb,pa,pb}=m;
+    if(zb==='stack'||za==='stack') continue;                          /* casting and resolving are read from the stack above */
+    if(za===undefined){ if(zb==='battlefield') ev.push({t:'token',iid,p:pb}); continue; }
+    if(zb===null){ if(za==='battlefield') ev.push({t:'die',iid,p:pa,gone:true}); continue; }
+    if(za==='library'&&zb==='hand') ev.push({t:'draw',iid,p:pb,from:'library',pf:pa});
+    else if(zb==='battlefield'&&za!=='battlefield') ev.push({t:landCard(iid)&&za==='hand'?'land':'enter',iid,p:pb,from:za,pf:pa,quick:za==='hand'&&!landCard(iid)});
+    else if(za==='battlefield'&&zb==='graveyard') ev.push({t:'die',iid,p:pa});
+    else if(za==='battlefield'&&zb==='exile') ev.push({t:'exile',iid,p:pa});
+    else if(za==='battlefield'&&zb==='battlefield') ev.push({t:'steal',iid,p:pb});
+    else if(za==='battlefield') ev.push({t:'bounce',iid,p:pa,to:zb,pt:pb});
+    else if(za==='hand'&&(zb==='graveyard'||zb==='exile')) ev.push(said(iid,/ casts /)?{t:'spell',iid,p:pa,tg:[],to:zb,quick:true}:{t:'discard',iid,p:pa,to:zb});
+    else if(za==='hand'&&zb==='library') ev.push({t:'tuck',iid,p:pa});
+    else if(za==='library'&&(zb==='graveyard'||zb==='exile')) ev.push({t:'mill',iid,p:pa,to:zb});
+    else if(zb==='hand') ev.push({t:'draw',iid,p:pb,from:za,pf:pa});
+  }
+  let nTap=0, nUn=0; for(const i in b.tap) if(!a.tap[i]&&a.zone[i]==='battlefield') nTap++; for(const i in a.tap) if(!b.tap[i]&&b.zone[i]==='battlefield') nUn++;
+  if(nTap) ev.push({t:'tap',n:nTap}); if(nUn) ev.push({t:'untap',n:nUn});
+  const ca=a.combat, cb=b.combat;
+  if(cb&&cb.declared&&cb.att.length&&!(ca&&ca.declared)) ev.push({t:'attack',att:cb.att.slice(),p:b.active});
+  else if(J.some(j=>j.c)&&!(ca&&ca.declared)) ev.push({t:'attack',att:[],p:a.active});
+  if(cb&&cb.blocked&&!(ca&&ca.blocked)&&Object.values(cb.blk).some(x=>x.length)) ev.push({t:'block',blk:cb.blk});
+  for(const j of J) if(j&&j.tg&&j.n>0) ev.push({t:'dmg',src:j.src,tg:j.tg,n:j.n,combat:!!j.c});
+  b.life.forEach((v,p)=>{const d=v-a.life[p]; if(d) ev.push({t:'life',p,d,from:a.life[p],to:v});});
+  b.poison.forEach((v,p)=>{const d=v-a.poison[p]; if(d>0) ev.push({t:'poison',p,d});});
+  if(b.over&&!a.over) ev.push({t:'over',winner:b.over.winner});
+  return ev;
+}
+/* when each part of a batch of events plays (milliseconds from now, before the watch-speed factor) */
+function fxTimes(ev){
+  const has=t=>ev.some(e=>e.t===t), T={hold:0};
+  const casts=ev.some(e=>e.t==='cast'||e.quick), res=ev.some(e=>['enter','spell','ability','counter'].includes(e.t));
+  const nd=ev.some(e=>e.t==='dmg'&&!e.combat), cd=ev.some(e=>e.t==='dmg'&&e.combat), dies=ev.some(e=>['die','exile','bounce'].includes(e.t));
+  T.cast=0; T.res=casts&&res?430:0;
+  T.land=T.res+300;                                    /* a permanent arriving: the moment it touches the table */
+  T.bolt=T.res+70; T.nhit=T.bolt+250;
+  T.blk=has('attack')?240:0;
+  T.lunge=Math.max((has('attack')||has('block'))?T.blk+400:0,nd?T.nhit+200:0);
+  T.chit=T.lunge+215;
+  T.hit=cd?T.chit:nd?T.nhit:T.res+(res?240:0);
+  T.die=(cd||nd)?T.hit+110:T.res+(res?240:0);
+  T.over=Math.max(T.die+(dies?380:0),T.hit+320);
+  let h=0;
+  if(has('turn')) h=Math.max(h,520); if(has('draw')) h=Math.max(h,200);
+  if(casts) h=Math.max(h,T.cast+520); if(res) h=Math.max(h,T.res+420);
+  if(has('land')) h=Math.max(h,360);
+  if(has('attack')) h=Math.max(h,450); if(has('block')) h=Math.max(h,T.blk+420);
+  if(nd) h=Math.max(h,T.nhit+360); if(cd) h=Math.max(h,T.chit+400);
+  if(dies) h=Math.max(h,T.die+360);
+  T.hold=h; return T;
+}
+const FXC={W:['#fff6d0','#ffe9a3','#ffffff'],U:['#7cc4ff','#b9e2ff','#4d9dff'],B:['#b78cff','#7a4fd6','#e0c8ff'],R:['#ff7a3d','#ffb26b','#ff4a2a'],G:['#7be08a','#b8f5a0','#3fbf6a'],C:['#cfd6e2','#ffffff','#9aa6b8'],M:['#ffd66b','#fff1b8','#ffb84a']};
+function fxColOf(G,i){
+  const k=G.cards[i], c=k&&G.db[k.id]; if(!c||k.down) return 'C';
+  const cs=c.colors||[]; if(cs.length>1) return 'M'; if(cs.length) return cs[0];
+  const t=String(c.type||''); return /Plains/.test(t)?'W':/Island/.test(t)?'U':/Swamp/.test(t)?'B':/Mountain/.test(t)?'R':/Forest/.test(t)?'G':'C';
+}
+
+/* ---------- sound for a batch of events (both tables) ---------- */
+function fxSounds(pack){
+  const {ev}=pack, G=S.game; if(!ev.length||!G) return;
+  const k=FX.k, lite=FX.lite, ms=x=>x*k, T=fxTimes(ev), me=viewerOf(G), col=i=>fxColOf(G,i);
+  const cnt={}, lim=(key,n)=>(cnt[key]=(cnt[key]||0)+1)<=n;
+  const shuf=ev.some(e=>e.t==='shuffle'); let di=0, dmgFace={}, lifeDone={};
+  for(const e of ev) switch(e.t){
+    case 'turn': snd('turn',{mine:!G.watch&&e.p===me&&!G.players[e.p].ai}); break;
+    case 'untap': if(!lite) snd('untap',{},60); break;
+    case 'shuffle': snd('shuffle'); break;
+    case 'draw': if(!shuf&&lim('draw',lite?1:7)) snd('draw',{pan:e.p===me?-.1:.1},ms(70*di++)); break;
+    case 'cast': if(e.ab==null) snd('cast',{col:col(e.iid)},ms(T.cast)); else if(!lite&&lim('abil',2)) snd('ability',{},ms(T.cast)); break;
+    case 'land': snd('land',{},ms(lite?0:260)); break;
+    case 'enter': if(e.quick) snd('cast',{col:col(e.iid)},0); if(lim('enter',3)){const kk=G.cards[e.iid], c=kk&&G.db[kk.id]; snd('enter',{col:col(e.iid),n:c?c.cmc||2:2},ms(e.from==='stack'||e.quick?T.land:200));} break;
+    case 'token': if(lim('token',2)) snd('token',{},ms(T.res+120)); break;
+    case 'spell': if(e.quick) snd('cast',{col:col(e.iid)},0); snd('spell',{col:col(e.iid)},ms(T.res+(e.quick?300:0))); break;
+    case 'ability': if(!lite&&lim('abilr',2)) snd('ability',{},ms(T.res)); break;
+    case 'counter': snd('counter',{},ms(T.res)); break;
+    case 'attack': snd('attack',{},0); break;
+    case 'block': snd('block',{},ms(T.blk)); break;
+    case 'dmg': { const at=ms(e.combat?T.chit:T.nhit);
+      if(e.tg.kind==='player'){dmgFace[e.tg.p]=(dmgFace[e.tg.p]||0)+e.n; lifeDone[e.tg.p]=true; if(lim('face'+(e.combat?1:0),1)) snd('face',{n:e.n},at);}
+      else if(lim('hit'+(e.combat?1:0),lite?1:3)) snd('hit',{n:e.n},at+55*(cnt['hit'+(e.combat?1:0)]-1)); break; }
+    case 'life': if(lifeDone[e.p]&&e.d<0) break; if(e.d>0){ if(lim('heal',1)) snd('heal',{},ms(T.hit)); } else if(lim('lose',1)) snd('face',{n:Math.min(3,-e.d)},ms(T.hit)); break;
+    case 'poison': if(lim('poison',1)) snd('die',{},ms(T.hit)); break;
+    case 'die': if(lim('die',lite?1:2)) snd('die',{},ms(T.die)+60*(cnt.die-1)); break;
+    case 'exile': if(lim('exile',1)) snd('exile',{},ms(T.die)); break;
+    case 'bounce': case 'steal': if(lim('bounce',1)) snd('bounce',{},ms(T.die)); break;
+    case 'discard': case 'mill': case 'tuck': if(!shuf&&lim('disc',3)) snd('discard',{},ms(T.res+60*(cnt.disc-1))); break;
+    case 'tap': if(!lite) for(let i=0;i<Math.min(4,e.n);i++) snd('tap',{},i*45); break;
+    case 'over': { const w=e.winner; snd(G.watch||(G.mode==='hotseat'&&!G.vsAI)?'win':w===me?'win':'lose',{},ms(T.over)); break; }
+  }
+}
+/* sound for everyone; on the Arena-style table with full motion the computer also waits for what is on screen */
+function fxPlay(pack,rich){
+  if(!pack||!pack.ev.length) return;
+  fxSounds(pack);
+  if(rich) FX.until=performance.now()+fxTimes(pack.ev).hold*FX.k;
+}
+
+/* ---------- the effects layer: sits over the table and survives its redraws ---------- */
+const PT={cv:null,ctx:null,dpr:1,p:[],bolts:[],raf:0,last:0};
+function fxLayer(){
+  const gm=$('#game'), b=$('#gboard'); if(!gm||!b) return null;
+  let L=document.getElementById('fxlayer');
+  if(!L||L.parentNode!==gm){ if(L) L.remove(); L=document.createElement('div'); L.id='fxlayer'; L.innerHTML='<canvas></canvas>'; gm.append(L); PT.cv=L.firstChild; PT.ctx=PT.cv.getContext('2d'); PT.p.length=0; PT.bolts.length=0; }
+  const x=b.offsetLeft, y=b.offsetTop, w=b.offsetWidth, h=b.offsetHeight, key=[x,y,w,h].join();
+  if(L._g!==key){ L._g=key; L.style.left=x+'px'; L.style.top=y+'px'; L.style.width=w+'px'; L.style.height=h+'px';
+    PT.dpr=Math.min(2,window.devicePixelRatio||1); PT.cv.width=Math.max(1,Math.round(w*PT.dpr)); PT.cv.height=Math.max(1,Math.round(h*PT.dpr)); }
+  return L;
+}
+function ptKick(){ if(!PT.raf){PT.last=performance.now(); PT.raf=requestAnimationFrame(ptStep);} }
+function ptStep(now){
+  PT.raf=0; const c=PT.ctx, cv=PT.cv; if(!c||!cv||!cv.isConnected){PT.p.length=0; PT.bolts.length=0; return;}
+  const dt=Math.min(.05,Math.max(0,(now-PT.last)/1000)); PT.last=now;
+  c.setTransform(PT.dpr,0,0,PT.dpr,0,0); c.clearRect(0,0,cv.width,cv.height); c.globalCompositeOperation='lighter';
+  for(let i=PT.bolts.length-1;i>=0;i--){ const B=PT.bolts[i]; if(now<B.t0) continue;
+    const u=Math.min(1,(now-B.t0)/B.dur), e=u*u*(3-2*u), x=B.x0+(B.x1-B.x0)*e+B.bx*Math.sin(Math.PI*e), y=B.y0+(B.y1-B.y0)*e+B.by*Math.sin(Math.PI*e);
+    for(let j=0;j<3;j++) PT.p.push({x:x+(Math.random()-.5)*6,y:y+(Math.random()-.5)*6,vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*40,g:0,drag:.94,life:.26+Math.random()*.16,fade:.3,r:B.r*(.35+Math.random()*.4),c:B.c[j%B.c.length],a:.85,t0:0});
+    const gr=c.createRadialGradient(x,y,0,x,y,B.r*3.4); gr.addColorStop(0,'#ffffff'); gr.addColorStop(.25,B.c[0]); gr.addColorStop(1,'rgba(0,0,0,0)');
+    c.globalAlpha=1; c.fillStyle=gr; c.beginPath(); c.arc(x,y,B.r*3.4,0,6.2832); c.fill();
+    if(u>=1){ PT.bolts.splice(i,1); fxBurst(B.x1,B.y1,{n:B.n,c:B.c,sp:260,life:.42,g:120}); } }
+  for(let i=PT.p.length-1;i>=0;i--){ const p=PT.p[i]; if(now<p.t0) continue;
+    p.life-=dt; if(p.life<=0){PT.p.splice(i,1); continue;}
+    p.vy+=p.g*dt; p.vx*=p.drag; p.vy*=p.drag; p.x+=p.vx*dt; p.y+=p.vy*dt;
+    const al=Math.min(1,p.life/p.fade); c.globalAlpha=al*p.a; c.fillStyle=p.c; c.beginPath(); c.arc(p.x,p.y,Math.max(.3,p.r*(.4+.6*al)),0,6.2832); c.fill(); }
+  c.globalAlpha=1; c.globalCompositeOperation='source-over';
+  if(PT.p.length||PT.bolts.length) PT.raf=requestAnimationFrame(ptStep); else c.clearRect(0,0,cv.width,cv.height);
+}
+/* sparks from a point (layer coordinates) */
+function fxBurst(x,y,o){
+  const {n=12,c=FXC.M,sp=220,life=.5,g=260,r=2.4,delay=0,up=0,spread=6.2832,dir=0}=o||{}, t0=performance.now()+delay;
+  for(let i=0;i<n;i++){const an=dir+(Math.random()-.5)*spread, v=sp*(.3+Math.random()*.7);
+    PT.p.push({x,y,vx:Math.cos(an)*v,vy:Math.sin(an)*v-up,g,drag:.975,life:life*(.6+Math.random()*.6),fade:life*.55,r:r*(.6+Math.random()*.8),c:Array.isArray(c)?c[i%c.length]:c,a:1,t0});}
+  if(PT.p.length>700) PT.p.splice(0,PT.p.length-700);
+  ptKick();
+}
+/* a glowing bolt that flies from one point to another, then bursts */
+function fxBolt(x0,y0,x1,y1,c,delay,dur,n){
+  const dx=x1-x0, dy=y1-y0, d=Math.hypot(dx,dy)||1, bend=Math.min(70,d*.16)*(Math.random()<.5?-1:1);
+  PT.bolts.push({x0,y0,x1,y1,bx:-dy/d*bend,by:dx/d*bend,c,r:5.5,t0:performance.now()+delay,dur:Math.max(90,dur),n:n==null?14:n}); ptKick();
+}
+function fxDiv(L,cls,css,text){const d=document.createElement('div'); d.className=cls; d.style.cssText=css; if(text!=null) d.textContent=text; L.append(d); return d;}
+function fxGo(el,frames,opt){const an=el.animate(frames,Object.assign({fill:'both'},opt)); const kill=()=>el.remove(); an.onfinish=kill; setTimeout(kill,(opt.delay||0)+opt.duration+600); return an;}
+/* r: a rectangle in layer coordinates {x,y,w,h} */
+function fxFlash(L,r,c,delay,grow){const g=grow==null?.3:grow; fxGo(fxDiv(L,'fx-flash',`left:${r.x-r.w*g}px;top:${r.y-r.h*g}px;width:${r.w*(1+2*g)}px;height:${r.h*(1+2*g)}px;--c:${c}`),[{opacity:0,scale:'.7'},{opacity:.95,scale:'1',offset:.22},{opacity:0,scale:'1.15'}],{duration:Math.max(120,330*FX.k),delay,easing:'ease-out'});}
+function fxRing(L,r,c,delay){fxGo(fxDiv(L,'fx-ring',`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--c:${c}`),[{opacity:0,scale:'.92'},{opacity:1,scale:'1',offset:.2},{opacity:0,scale:'1.28'}],{duration:Math.max(140,470*FX.k),delay,easing:'ease-out'});}
+function fxNum(L,x,y,text,cls,delay){fxGo(fxDiv(L,'fx-num '+(cls||''),`left:${x}px;top:${y}px`,text),[{opacity:0,transform:'translateY(10px) scale(.6)'},{opacity:1,transform:'translateY(0) scale(1.25)',offset:.14},{opacity:1,transform:'translateY(-8px) scale(1)',offset:.6},{opacity:0,transform:'translateY(-40px) scale(1)'}],{duration:Math.max(300,1050*Math.max(.6,FX.k)),delay,easing:'ease-out'});}
+function fxVig(L,delay,heal){fxGo(fxDiv(L,'fx-vig'+(heal?' heal':''),''),[{opacity:0},{opacity:1,offset:.18},{opacity:0}],{duration:Math.max(200,640*FX.k),delay});}
+function fxShake(amp,delay){
+  if(!fxs().shake||amp<1) return; const b=$('#gboard'); if(!b) return;
+  const n=7, fr=[{translate:'0px 0px'}]; for(let i=1;i<n;i++){const k=1-i/n; fr.push({translate:`${((Math.random()*2-1)*amp*k).toFixed(1)}px ${((Math.random()*2-1)*amp*k).toFixed(1)}px`});} fr.push({translate:'0px 0px'});
+  b.animate(fr,{duration:Math.min(420,170+amp*16),delay,easing:'linear'});
+}
+function fxBanner(L,title,sub,c,delay,over){
+  const d=fxDiv(L,'fx-banner'+(over?' fin':''),`--c:${c}`); d.innerHTML=`<b>${esc(title)}</b>${sub?`<span>${esc(sub)}</span>`:''}`;
+  const dur=over?2100:1150;
+  fxGo(d,[{opacity:0,transform:'scaleY(.3)',letterSpacing:'.5em'},{opacity:1,transform:'scaleY(1)',letterSpacing:'0em',offset:over?.14:.2},{opacity:1,transform:'scaleY(1)',letterSpacing:'.02em',offset:over?.86:.72},{opacity:0,transform:'scaleY(.6)',letterSpacing:'.1em'}],{duration:dur,delay,easing:'ease-out'});
+}
+/* life totals count up and down instead of jumping */
+function fxLife(p,from,to,delay){
+  const cur=FX.lt[p]; if(cur) from=cur.v!=null?cur.v:from;
+  FX.lt[p]={from,to,v:from,t0:performance.now()+delay,dur:Math.min(800,240+Math.abs(to-from)*45)};
+  fxLifeShow(); if(!FX.lraf) FX.lraf=requestAnimationFrame(fxLifeStep);
+}
+function fxLifeStep(){
+  FX.lraf=0; const now=performance.now(); let live=false;
+  for(const p in FX.lt){const l=FX.lt[p], u=Math.max(0,Math.min(1,(now-l.t0)/l.dur)); l.v=Math.round(l.from+(l.to-l.from)*u); if(u>=1) delete FX.lt[p]; else live=true;
+    document.querySelectorAll(`[data-lifeof="${p}"]`).forEach(el=>{const s=String(u>=1?l.to:l.v); if(el.textContent!==s) el.textContent=s;});}
+  if(live) FX.lraf=requestAnimationFrame(fxLifeStep);
+}
+function fxLifeShow(){ for(const p in FX.lt){const l=FX.lt[p]; document.querySelectorAll(`[data-lifeof="${p}"]`).forEach(el=>{el.textContent=String(l.v);});} }
+
+/* ---------- impact and motion: every card glides to its new place, and what happened is played out ---------- */
+function fxAnimate(prev,pack){
+  const b=$('#gboard'), G=S.game; if(!b||!prev||!G) return;
+  const {ev,a}=pack, k=FX.k, lite=FX.lite, ms=x=>Math.round(x*k), T=fxTimes(ev), me=viewerOf(G);
+  const L=fxLayer(); if(!L) return; const LR=L.getBoundingClientRect();
+  L.classList.toggle('vig',b.classList.contains('imm'));
+  fxLifeShow();
+  const zoneOf=el=>el.closest('.ar-hand')?'hand':el.closest('.ar-stack')?'stack':el.closest('.pile2')?'pile':el.closest('.ar-ohand')?'ohand':'field';
+  /* where every card is now. A permanent whose ability is on the stack is on screen twice: the card itself counts, its picture on the stack is kept aside */
+  const now=new Map(), copies=[];
+  b.querySelectorAll('[data-iid]').forEach(el=>{const i=el.dataset.iid, r=el.getBoundingClientRect(); if(!r.width) return; const o={el,r,ow:el.offsetWidth||r.width,z:zoneOf(el),i}, have=now.get(i);
+    if(!have) now.set(i,o); else if(have.z==='stack'&&o.z!=='stack'){copies.push(have); now.set(i,o);} else if(o.z==='stack') copies.push(o);});
+  const lr=r=>({x:r.left-LR.left,y:r.top-LR.top,w:r.width,h:r.height}), mid=r=>({x:r.left+r.width/2-LR.left,y:r.top+r.height/2-LR.top});
+  const seatRect=p=>{const el=b.querySelector(`[data-pbadge="${p}"],[data-tp="${p}"]`); return el?el.getBoundingClientRect():null;};
+  /* where a card was, when it wasn't a card on screen: a hand, a pile */
+  const zoneRect=(z,p)=>z==='hand'?(p===me?prev.hand:prev.ohand):z==='stack'?null:(prev.zr[z+p]||null);
+  const dir={}, D=i=>dir[i]||(dir[i]={}), ghosts={};
+  const col=i=>FXC[fxColOf(G,i)]||FXC.C;
+  const anyRect=i=>{const n=now.get(i); if(n&&n.z!=='pile') return n.r; const w=prev.map.get(i); return w?w.r:n?n.r:null;};
+  const ghost=i=>{ if(ghosts[i]) return ghosts[i]; const w=prev.map.get(i); if(!w||!w.el||w.z==='pile') return null;
+    const g=document.createElement('div'); g.className='fx-ghost'; const ow=w.ow, oh=ow*88/63, c=mid(w.r);
+    g.style.cssText=`left:${c.x-ow/2}px;top:${c.y-oh/2}px;width:${ow}px;height:${oh}px;--cw:${ow}px;${w.tap&&w.z==='field'?'rotate:90deg;':''}`;
+    const node=w.el; node.classList.remove('tgt','sel','playable'); node.removeAttribute('style'); node.removeAttribute('data-iid'); g.append(node); L.append(g);
+    setTimeout(()=>g.remove(),6000); return ghosts[i]=g; };
+  const backGhost=(r,w)=>{const g=document.createElement('div'); g.className='fx-ghost'; const oh=w*88/63, c=mid(r); g.style.cssText=`left:${c.x-w/2}px;top:${c.y-oh/2}px;width:${w}px;height:${oh}px;--cw:${w}px`; g.innerHTML='<div class="card back-only"><div class="back"></div></div>'; L.append(g); return g;};
+  const vanish=(g,delay,kind)=>{ const d=Math.max(160,ms(520));
+    if(kind==='die'&&g.firstElementChild){
+      /* a creature that dies flashes, then breaks in two along a slanted crack and the halves fall away */
+      const top=g.firstElementChild, bot=top.cloneNode(true); bot.style.cssText='position:absolute;inset:0'; g.append(bot);
+      top.style.clipPath='polygon(0 0,100% 0,100% 36%,0 60%)'; bot.style.clipPath='polygon(0 60%,100% 36%,100% 100%,0 100%)';
+      g.animate([{filter:'none',scale:'1'},{filter:'brightness(2.1) saturate(.25)',scale:'1.06',offset:.35},{filter:'brightness(.6) saturate(.2)',scale:'1'}],{duration:d*.5,delay,fill:'both',easing:'ease-out'});
+      top.animate([{translate:'0px 0px',rotate:'0deg',opacity:1},{translate:'-7px -5px',rotate:'-4deg',opacity:1,offset:.45},{translate:'-20px 16px',rotate:'-10deg',opacity:0}],{duration:d,delay:delay+d*.28,fill:'both',easing:'ease-in'});
+      const an=bot.animate([{translate:'0px 0px',rotate:'0deg',opacity:1},{translate:'8px 6px',rotate:'5deg',opacity:1,offset:.45},{translate:'24px 34px',rotate:'12deg',opacity:0}],{duration:d,delay:delay+d*.28,fill:'both',easing:'ease-in'});
+      an.onfinish=()=>g.remove(); return; }
+    const fr=kind==='exile'?[{opacity:1,filter:'brightness(1)',scale:'1'},{opacity:1,filter:'brightness(3) saturate(0)',scale:'1.05',offset:.28},{opacity:0,filter:'brightness(4) saturate(0) blur(6px)',scale:'1.14',translate:'0px -28px'}]
+      :[{opacity:1,scale:'1'},{opacity:0,scale:'.5',filter:'blur(3px)'}];
+    const an=g.animate(fr,{duration:d,delay,fill:'both',easing:'ease-in'}); an.onfinish=()=>g.remove(); };
+  const flyTo=(g,r,delay,dur)=>{ const gr=g.getBoundingClientRect(), dx=r.left+r.width/2-(gr.left+gr.width/2), dy=r.top+r.height/2-(gr.top+gr.height/2);
+    const an=g.animate([{translate:'0px 0px',scale:'1',opacity:1},{translate:`${dx}px ${dy}px`,scale:String(Math.max(.25,Math.min(1.2,r.width/Math.max(1,gr.width)))),opacity:1,offset:.85},{translate:`${dx}px ${dy}px`,scale:'.3',opacity:0}],{duration:Math.max(140,dur),delay,fill:'both',easing:'cubic-bezier(.3,.7,.3,1)'}); an.onfinish=()=>g.remove(); };
+
+  if(!lite){
+    /* ---- read the events: who needs a special start, who leaves a ghost ---- */
+    let di=0, odi=0;
+    for(const e of ev){
+      if(e.t==='draw'){
+        if(now.has(e.iid)&&!prev.map.has(e.iid)){const r=zoneRect(e.from,e.pf); if(r){D(e.iid).from=r; D(e.iid).delay=70*di++;}}
+        else if(!now.has(e.iid)&&e.p!==me&&prev.ohand){ const r=zoneRect(e.from,e.pf); if(r&&odi<7){const g=backGhost(r,Math.min(r.width,70)); flyTo(g,prev.ohand,ms(80*odi++),ms(380));} }
+      }
+      else if(e.t==='cast'&&e.ab==null){ if(!prev.map.has(e.iid)){const r=zoneRect(e.from,e.p); if(r){D(e.iid).from=r; D(e.iid).flip=true;}} D(e.iid).dur=460; }
+      else if(e.t==='land'||e.t==='enter'){
+        if(!prev.map.has(e.iid)){const r=zoneRect(e.from,e.pf!=null?e.pf:e.p); if(r) D(e.iid).from=r;}
+        D(e.iid).slam=true; if(e.from==='stack') D(e.iid).delay=T.res;
+        const n=now.get(e.iid); if(n){ const kk=G.cards[e.iid], c=kk&&G.db[kk.id], big=c&&!isLandC(c)&&((c.cmc||0)>=5||parseInt(c.pt)>=5), at=ms((e.from==='stack'?T.res:0)+330);
+          fxRing(L,lr(n.r),col(e.iid)[0],at); const m=mid(n.r); fxBurst(m.x,m.y+n.r.height*.42,{n:big?22:9,c:big?col(e.iid):['#d8cfc0','#a89c88','#ffffff'],sp:big?260:150,life:.42,g:300,spread:Math.PI,dir:-Math.PI/2,delay:at});
+          if(big) fxShake(6,at); }
+      }
+      else if(e.t==='token'){ const n=now.get(e.iid); if(n){const m=mid(n.r); fxBurst(m.x,m.y,{n:14,c:col(e.iid),sp:170,life:.5,g:40,delay:ms(T.res+120)}); fxRing(L,lr(n.r),col(e.iid)[0],ms(T.res+120));} }
+      else if(e.t==='spell'||e.t==='counter'){
+        /* the card stays on the stack while its effect flies, then goes to the graveyard */
+        const w=prev.map.get(e.iid), n=now.get(e.iid), hasTg=(e.tg||[]).length>0||ev.some(x=>x.t==='dmg'&&x.src===e.iid);
+        if(n&&w){D(e.iid).delay=T.res+(hasTg?330:170); D(e.iid).dur=480;}
+        else if(w){const g=ghost(e.iid); if(g){ if(e.t==='counter') vanish(g,ms(T.res+120),'poof'); else {const r=zoneRect(e.to||'graveyard',G.cards[e.iid]?G.cards[e.iid].owner:e.p); r?flyTo(g,r,ms(T.res+(hasTg?330:170)),ms(460)):vanish(g,ms(T.res+200),'poof');}}}
+        if(e.t==='counter'&&w){const m=mid(w.r); fxBurst(m.x,m.y,{n:20,c:['#9fd0ff','#ffffff','#5a8fd6'],sp:240,life:.5,g:200,delay:ms(T.res+60)});}
+      }
+      else if(e.t==='die'||e.t==='exile'){
+        const g=ghost(e.iid), n=now.get(e.iid), at=ms(T.die);
+        if(g){ vanish(g,at,e.t==='exile'?'exile':e.gone?'poof':'die'); const w=prev.map.get(e.iid), m=mid(w.r);
+          fxBurst(m.x,m.y,e.t==='exile'?{n:20,c:['#ffffff','#dfe9ff','#bcd0ff'],sp:150,life:.7,g:-160,delay:at+ms(90)}:{n:18,c:['#6b6f7a','#3a3d45','#b9a48a',col(e.iid)[0]],sp:190,life:.6,g:340,delay:at+ms(90)}); }
+        if(n&&n.z==='pile'&&g){D(e.iid).skip=true; D(e.iid).fadeAt=T.die+330;}
+      }
+      else if(e.t==='bounce'){ if(!now.has(e.iid)||now.get(e.iid).z==='pile'){const g=ghost(e.iid), r=zoneRect(e.to,e.pt!=null?e.pt:e.p); if(g) r?flyTo(g,r,ms(T.die),ms(420)):vanish(g,ms(T.die),'poof');} }
+      else if(e.t==='discard'||e.t==='mill'){ if(now.has(e.iid)&&!prev.map.has(e.iid)){const r=zoneRect(e.t==='mill'?'library':'hand',e.p); if(r) D(e.iid).from=r;} }
+    }
+    /* ---- targets of what just resolved: something flies from the spell to each of them ---- */
+    const hitRect=t=>t.kind==='player'?seatRect(t.p):anyRect(t.iid);
+    for(const e of ev){ if(e.t!=='spell'&&e.t!=='ability'&&e.t!=='enter') continue; if(e.t==='enter'&&!(e.tg||[]).length) continue;
+      const sr=(prev.map.get(e.iid)||now.get(e.iid)||{}).r; if(!sr) continue; const s=mid(sr), c=col(e.iid);
+      for(const t of e.tg||[]){ if(ev.some(x=>x.t==='dmg'&&x.src===e.iid&&x.tg.kind===t.kind&&(t.kind==='player'?x.tg.p===t.p:x.tg.iid===t.iid))) continue;
+        const r=hitRect(t); if(!r) continue; const m=mid(r); fxBolt(s.x,s.y,m.x,m.y,c,ms(T.bolt),ms(250),8); fxRing(L,lr(r),c[0],ms(T.nhit)); } }
+    /* ---- damage: bolts for spells and abilities, lunges for combat ---- */
+    const faceHit={}, lunged={}, nums={};       /* however many things hit it, a target shows one number and the table shakes once */
+    const impact=(t,n,at,c)=>{ const r=hitRect(t); if(!r) return; const R=lr(r), m=mid(r), key=t.kind==='player'?'p'+t.p:'c'+t.iid;
+      fxFlash(L,R,c||'#ffd9b0',at,t.kind==='player'?.12:.3); fxBurst(m.x,m.y,{n:Math.min(30,7+n*4),c:c?[c,'#ffffff','#ffd27a']:['#ffd27a','#ffffff','#ff7a3d'],sp:200+n*22,life:.4,g:240,delay:at});
+      if(t.kind==='player') faceHit[t.p]=(faceHit[t.p]||0)+n;
+      const o=nums[key]||(nums[key]={n:0,at,t,r}); o.n+=n; o.at=Math.min(o.at,at); };
+    const impactsDone=()=>{ let amp=0, at=Infinity;
+      for(const key in nums){ const o=nums[key], r=o.r, R=lr(r), m=mid(r); at=Math.min(at,o.at);
+        if(o.t.kind==='player'){ fxNum(L,m.x+r.width*.28,R.y+(R.y<LR.height/2?r.height+16:-14),'−'+o.n,'big',o.at); amp=Math.max(amp,Math.min(16,5+o.n*1.5)); if(o.t.p===me&&!G.watch) fxVig(L,o.at);
+          const pe=b.querySelector(`[data-pbadge="${o.t.p}"],[data-tp="${o.t.p}"]`); if(pe) pe.animate([{translate:'0px 0px'},{translate:'-7px 0px'},{translate:'6px 0px'},{translate:'-4px 0px'},{translate:'2px 0px'},{translate:'0px 0px'}],{duration:340,delay:o.at}); }
+        else { fxNum(L,m.x,m.y-r.height*.18,'−'+o.n,'',o.at); amp=Math.max(amp,Math.min(9,1.5+o.n*1.2)); } }
+      if(amp) fxShake(amp,at); };
+    for(const e of ev){ if(e.t!=='dmg'||e.combat) continue;
+      const sr=(prev.map.get(e.src)||now.get(e.src)||{}).r||seatRect(a&&a.ctl[e.src]!=null?a.ctl[e.src]:0), tr=hitRect(e.tg); if(!tr) continue;
+      const c=col(e.src); if(sr){const s=mid(sr), m=mid(tr); fxBolt(s.x,s.y,m.x,m.y,c,ms(T.bolt),ms(250),0);} impact(e.tg,e.n,ms(T.nhit),c[0]); }
+    const cd=ev.filter(e=>e.t==='dmg'&&e.combat), order=[]; for(const e of cd) if(!order.includes(e.src)) order.push(e.src);
+    order.forEach((src,idx)=>{ const hits=cd.filter(e=>e.src===src), n0=now.get(src), onField=n0&&n0.z==='field';
+      const el=onField?n0.el:ghost(src), fr=onField?n0.r:(prev.map.get(src)||{}).r; if(!fr) return;
+      const tr=hitRect(hits[0].tg); if(!tr) return;
+      const stagger=Math.min(idx,5)*ms(55), at=ms(T.lunge)+stagger;
+      if(el&&!lunged[src]){ lunged[src]=1; const fx0=fr.left+fr.width/2, fy0=fr.top+fr.height/2; let vx=tr.left+tr.width/2-fx0, vy=tr.top+tr.height/2-fy0; const d=Math.hypot(vx,vy)||1; vx/=d; vy/=d;
+        const reach=hits[0].tg.kind==='player'?Math.min(d*.5,130):Math.min(d*.46,170);
+        const an=el.animate([{translate:'0px 0px'},{translate:`${(-vx*12).toFixed(1)}px ${(-vy*12).toFixed(1)}px`,offset:.26,easing:'cubic-bezier(.6,0,.9,.4)'},{translate:`${(vx*reach).toFixed(1)}px ${(vy*reach).toFixed(1)}px`,offset:.5,easing:'cubic-bezier(.1,.6,.3,1)'},{translate:'0px 0px'}],{duration:Math.max(180,ms(430)),delay:at,composite:'add'});
+        if(onField){ el.animate([{zIndex:40},{zIndex:40}],{duration:Math.max(180,ms(430)),delay:at}); fxNoPointer(el,an); } }
+      for(const h of hits) impact(h.tg,h.n,ms(T.chit)+stagger); });
+    /* damage marked by hand (the effect tools) has no source: it still shows on the card */
+    if(a&&pack.b) for(const i in pack.b.dmg){ const d=pack.b.dmg[i]-(a.dmg[i]||0); if(d>0&&a.zone[i]==='battlefield'&&!ev.some(e=>e.t==='dmg'&&e.tg.kind==='card'&&e.tg.iid===i)) impact({kind:'card',iid:i},d,ms(T.hit)); }
+    impactsDone();
+    /* ---- life totals ---- */
+    for(const e of ev){ if(e.t!=='life') continue; const at=ms(faceHit[e.p]?(cd.some(x=>x.tg.kind==='player'&&x.tg.p===e.p)?T.chit:T.nhit):T.hit);
+      fxLife(e.p,e.from,e.to,at); const r=seatRect(e.p); if(!r) continue; const R=lr(r), m=mid(r), other=-e.d-(faceHit[e.p]||0);
+      if(e.d>0){ fxFlash(L,R,'#6fe39a',at,.1); fxNum(L,m.x+r.width*.28,R.y+(R.y<LR.height/2?r.height+16:-14),'+'+e.d,'heal big',at); fxBurst(m.x,m.y,{n:14,c:['#6fe39a','#c9ffd9','#ffffff'],sp:120,life:.8,g:-140,delay:at}); }
+      else if(other>0){ fxFlash(L,R,'#ff6a55',at,.1); fxNum(L,m.x+r.width*.28,R.y+(R.y<LR.height/2?r.height+16:-14),'−'+other,'big',at); } }
+    /* ---- declared attackers and blockers ---- */
+    for(const e of ev){
+      if(e.t==='attack') e.att.forEach((i,j)=>{const n=now.get(i); if(n) fxRing(L,lr(n.r),'#ff6a55',ms(120+j*40));});
+      if(e.t==='block') for(const bl of Object.values(e.blk)) bl.forEach((i,j)=>{const n=now.get(i); if(n) fxRing(L,lr(n.r),'#5aa2ff',ms(T.blk+j*40));});
+    }
+    /* ---- turn banner, and the end of the game ---- */
+    for(const e of ev){
+      if(e.t==='turn'){ const P=G.players[e.p], mine=!G.watch&&e.p===me&&!P.ai&&!(G.mode==='hotseat'&&!G.vsAI);
+        fxBanner(L,mine?'Your turn':`${P.name}’s turn`,`Turn ${G.turn}`,mine?'#d6a852':G.watch||G.mode==='hotseat'&&!G.vsAI?'#9fb4d6':'#e0705f',0); }
+      if(e.t==='over'){ const w=e.winner, solo=G.mode==='solo'||(G.vsAI&&!G.watch), won=solo?w===me:null, at=ms(T.over);
+        fxGo(fxDiv(L,'fx-dim',''),[{opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.85},{opacity:0}],{duration:2300,delay:at});
+        fxBanner(L,won===true?'Victory':won===false?'Defeat':w>=0?`${G.players[w].name} wins`:'Draw',`Turn ${G.turn}`,won===false?'#8f98a8':'#ffd66b',at,true);
+        if(won!==false) for(let i=0;i<5;i++) fxBurst(LR.width*(.2+.15*i),LR.height*.42,{n:26,c:FXC.M,sp:420,life:1.1,g:420,up:260,delay:at+120+i*90,r:3}); }
+    }
+  }
+  /* ---- the glide: from where each card was to where it is now ---- */
+  /* when something leaves the battlefield, the others wait until it is gone, then close the gap */
+  const closeUp=!lite&&ev.some(e=>e.t==='die'||e.t==='exile'||e.t==='bounce')?T.die+340:0;
+  now.forEach((n,i)=>{
+    const el=n.el, was=prev.map.get(i), d=dir[i]||{};
+    if(d.skip){ el.animate([{opacity:0},{opacity:1}],{duration:Math.max(100,ms(240)),delay:ms(d.fadeAt||0),fill:'backwards'}); return; }
+    const from=was?was.r:d.from, fw=was?was.ow:d.from?(d.from.width>n.ow*1.6?n.ow*.55:Math.min(d.from.width,n.ow)):n.ow;
+    if(!from){ if(n.z==='field') el.animate([{scale:'.4',opacity:0},{scale:'1.07',opacity:1,offset:.7},{scale:'1',opacity:1}],{duration:Math.max(120,ms(340)),easing:'ease-out'}); return; }
+    const dx=from.left+from.width/2-(n.r.left+n.r.width/2), dy=from.top+from.height/2-(n.r.top+n.r.height/2), sc=Math.max(.2,Math.min(3,fw/n.ow));
+    const isTap=el.classList.contains('tapped'), turned=!!(was&&was.z==='field'&&n.z==='field'&&was.tap!==isTap);
+    if(turned) el.animate([{rotate:isTap?'-90deg':'90deg'},{rotate:'0deg'}],{duration:Math.max(90,ms(210)),easing:'cubic-bezier(.3,.8,.3,1)'});
+    if(Math.abs(dx)<1.5&&Math.abs(dy)<1.5&&Math.abs(sc-1)<.02) return;
+    /* a card that turns around a point off its centre (the fanned hand): allow for that so it starts where it was */
+    let vx=0, vy=0; if(sc!==1&&n.z==='hand'){const hand=el.closest('.ar-hand'); if(hand){const hr=hand.getBoundingClientRect(), to=getComputedStyle(el).transformOrigin.split(' ').map(parseFloat);
+      vx=n.r.left+n.r.width/2-(hr.left+el.offsetLeft+(to[0]||0)); vy=n.r.top+n.r.height/2-(hr.top+el.offsetTop+(to[1]||0));}}
+    const tx=dx+(1-sc)*vx, ty=dy+(1-sc)*vy;
+    const dur=Math.max(70,ms(d.dur||(n.z==='pile'?500:400))), delay=ms(d.delay!=null?d.delay:(closeUp&&was&&was.z==='field'&&n.z==='field'?closeUp:0));
+    const fr=[{translate:`${tx.toFixed(1)}px ${ty.toFixed(1)}px`,scale:String(+sc.toFixed(3)),zIndex:30},{translate:'0px 0px',scale:'1',zIndex:30}];
+    if(d.flip){fr[0].rotate='y 90deg'; fr[1].rotate='y 0deg';}
+    if(!was){fr[0].opacity=.25; fr.splice(1,0,{opacity:1,offset:.35}); fr[2].opacity=1;}
+    const an=el.animate(fr,{duration:dur,delay,fill:delay?'backwards':'none',easing:d.slam?'cubic-bezier(.3,1.25,.45,1)':'cubic-bezier(.25,.8,.3,1)'});
+    if(Math.hypot(dx,dy)>Math.max(130,n.ow*1.15)) fxNoPointer(el,an);
+  });
+  /* an ability that was just put on the stack leaps there from its card */
+  for(const c of copies){ if(!ev.some(e=>e.t==='cast'&&e.ab!=null&&e.iid===c.i)) continue; const src=now.get(c.i); if(!src||src.z==='stack') continue;
+    const dx=src.r.left+src.r.width/2-(c.r.left+c.r.width/2), dy=src.r.top+src.r.height/2-(c.r.top+c.r.height/2);
+    c.el.animate([{translate:`${dx.toFixed(1)}px ${dy.toFixed(1)}px`,scale:String(+(src.ow/c.ow).toFixed(3)),opacity:.3,zIndex:30},{opacity:1,offset:.4},{translate:'0px 0px',scale:'1',opacity:1,zIndex:30}],{duration:Math.max(70,ms(380)),easing:'cubic-bezier(.25,.8,.3,1)'}); }
+}
+/* a card in flight doesn't react to a pointer it happens to pass under */
+function fxNoPointer(el,an){ el.style.pointerEvents='none'; const back=()=>{el.style.pointerEvents='';}; an.finished.then(back,back); }
+
+/* ---------- the match on the whole screen ---------- */
+function matchChrome(){
+  const on=route()==='play'&&!!S.game&&!S.setupOpen&&tableStyle()==='arena'&&fxImm();
+  const was=document.body.classList.contains('in-match');
+  document.body.classList.toggle('in-match',on);
+  if(on&&!was&&!localStorage.getItem('spellbench.immTip')){ try{localStorage.setItem('spellbench.immTip','1');}catch(e){} setTimeout(()=>toast('The table has the whole screen now. The Spellbench logo at the top left opens the menu; F is full screen.'),900); }
+}
+/* size the cards to the window: as large as two rows per player allow, smaller when a battlefield fills up */
+function fxLayout(){
+  const b=$('#gboard'); if(!b||!b.classList.contains('ar-board')) return;
+  const imm=fxImm(); b.classList.toggle('imm',imm); b.classList.toggle('fx-full',fxMotion()==='full');
+  const gm=$('#game'); if(gm) gm.classList.toggle('imm',imm);
+  if(b.scrollTop) b.scrollTop=0; if(b.scrollLeft) b.scrollLeft=0;       /* the table itself never scrolls */
+  if(!imm){b.style.removeProperty('--cwb'); return;}
+  const top=b.querySelector('.ar-opp-top'), midb=b.querySelector('.ar-mid'), bot=b.querySelector('.ar-bottom'); if(!top||!midb||!bot) return;
+  b.classList.toggle('narrow',b.clientWidth<1540); b.classList.toggle('compact',b.clientWidth<1380||b.clientHeight<780);
+  for(let pass=0;pass<2;pass++){
+    const H=b.clientHeight, W=b.clientWidth, room=(H-top.offsetHeight-midb.offsetHeight-bot.offsetHeight)/2;
+    const cw=Math.max(54,Math.min(Math.floor((room-14)/2.5),172,Math.floor(W/9.2)));
+    if(b.style.getPropertyValue('--cwb')===cw+'px') break;
+    b.style.setProperty('--cwb',cw+'px');
+  }
+  b.querySelectorAll('.ar-field').forEach(f=>{ let fit=1, n=0; f.style.setProperty('--fit','1');
+    while(n++<14&&fit>.45&&(f.scrollHeight>f.clientHeight+2||f.scrollWidth>f.clientWidth+2)){fit*=.92; f.style.setProperty('--fit',fit.toFixed(3));} });
+}
+function fxFullscreen(on){
+  const d=document, el=d.documentElement, cur=!!(d.fullscreenElement||d.webkitFullscreenElement);
+  if(on==null) on=!cur; if(on===cur) return;
+  try{
+    if(on){const f=el.requestFullscreen||el.webkitRequestFullscreen; if(!f){toast('This browser has no full-screen mode here. Try F11.'); return;} const p=f.call(el); if(p&&p.catch) p.catch(()=>toast('The browser didn’t allow full screen. Try F11.'));}
+    else (d.exitFullscreen||d.webkitExitFullscreen).call(d);
+  }catch(e){}
+}
+/* at the whole-screen table, the preview of a card in your hand sits beside the hand (above your portrait) instead of over the cards you are choosing from */
+function fxFloatSpot(f,w,h){
+  if(f.classList.contains('big')||!S.hov||!S.hov.iid) return;
+  const hand=document.querySelector('.ar-board.imm .ar-hand'); if(!hand) return;
+  const el=hand.querySelector(`[data-iid="${S.hov.iid}"]`), first=hand.querySelector('.gcard'); if(!el||!first) return;
+  let x=first.getBoundingClientRect().left-w-20, y=innerHeight-h-12;
+  if(x>=8){ const pt=document.querySelector('.ar-bottom .ar-portrait'), pr=pt&&pt.getBoundingClientRect(); if(pr&&pr.right>x&&pr.left<x+w) y=pr.top-h-12; }
+  else { const r=el.getBoundingClientRect(); x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)); y=r.top-h-10; }      /* no room beside the hand: above the card */
+  f.style.left=x+'px'; f.style.top=Math.max(8,y)+'px';
+}
+/* the hover preview and the Ctrl magnifier follow the pointer, as placeFloat always meant them to (in 1.0 nothing recorded where the pointer was, so they sat in the top-left corner) */
+document.addEventListener('pointermove',e=>{ptr.x=e.clientX; ptr.y=e.clientY; const f=document.getElementById('float'); if(f&&!f.hidden) placeFloat();},{passive:true});
+['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>{ if(route()==='play'&&S.game&&!S.setupOpen&&$('#game')) renderTable(); }));
+/*FX-END*/
 /* ---------- table mats ---------- */
 const MATS={W:{name:'White',file:'white',dot:'#f3ecd6',dim:.78},U:{name:'Blue',file:'blue',dot:'#2f6fc4',dim:.9},B:{name:'Black',file:'black',dot:'#3b2a3a',dim:1},R:{name:'Red',file:'red',dot:'#c8462c',dim:1},G:{name:'Green',file:'green',dot:'#3f8a3c',dim:.9}};
 const MAT_COLOR={white:'W',blue:'U',black:'B',red:'R',green:'G'};
@@ -4871,12 +5693,13 @@ function matLabel(){const G=S.game; if(G&&G.mats) return matChoiceLabel(G.mats[v
 
 function arBoardHTML(me){
   const G=S.game, o=opp(G,me);
-  return `<div class="ar-row ar-opp-top">${arPortrait(o)}${arOppHand(o)}${arPiles(o)}</div>
+  const fs=!!(document.fullscreenElement||document.webkitFullscreenElement), sOn=fxs().snd;
+  return `<div class="ar-row ar-opp-top"><div class="ar-tl"><button class="ar-menu" data-g="tmenu" title="Spellbench Web menu" aria-label="Spellbench Web menu" aria-haspopup="menu">${BRAND_SVG}</button>${arPortrait(o)}</div>${arOppHand(o)}${arPiles(o)}</div>
     ${arField(o,false)}
     ${arMid(me)}
     ${arField(me,true)}
     <div class="ar-row ar-bottom">${arPortrait(me)}${arHand(me)}<div class="ar-actions">
-      <div class="ar-tools"><button class="btn sm ghost ${load('sb.arpanel',false)?'on':''}" data-g="arpanel" title="Show the card details panel beside the table">Card panel</button><button class="btn sm ghost" data-g="arlog">${S.arLog?'Hide log':'Log'}</button>${G.watch?'':`<button class="btn sm ghost" data-g="undo" ${S.hist.length?'':'disabled'} title="Undo (Ctrl+Z)">Undo</button><button class="btn sm ghost" data-g="token">Token…</button><button class="btn sm ghost" data-g="menu">More</button>`}</div>
+      <div class="ar-tools"><button class="btn sm ghost ${load('sb.arpanel',false)?'on':''}" data-g="arpanel" title="Show the card details panel beside the table">${ico('panel')}<span class="tl">Card panel</span></button><button class="btn sm ghost" data-g="arlog" title="Game log">${ico('log')}<span class="tl">${S.arLog?'Hide log':'Log'}</span></button>${G.watch?'':`<button class="btn sm ghost" data-g="undo" ${S.hist.length?'':'disabled'} title="Undo (Ctrl+Z)">${ico('undo')}<span class="tl">Undo</span></button><button class="btn sm ghost" data-g="token" title="Make a token">${ico('plus')}<span class="tl">Token…</span></button><button class="btn sm ghost" data-g="menu" title="More: table, effects by hand, concede">${ico('more')}<span class="tl">More</span></button>`}<button class="btn sm ghost icon" data-g="snd" title="Table sound: ${sOn?'on':'off'} (click to switch)" aria-label="Table sound ${sOn?'on':'off'}" aria-pressed="${sOn}">${ico(sOn?'snd':'mute')}</button><button class="btn sm ghost icon" data-g="fs" title="${fs?'Leave full screen':'Full screen'} (F)" aria-label="${fs?'Leave full screen':'Full screen'}">${ico(fs?'fsx':'fs')}</button></div>
       ${arPiles(me)}
       <div class="ctl-btns">${controlsHTML(G,me)}</div></div></div>
     <button class="btn sm ghost ar-logbtn" data-g="arlog">${S.arLog?'Hide log':'Game log'}</button>
@@ -4885,6 +5708,7 @@ function arBoardHTML(me){
 }
 
 function renderTable(full){
+  matchChrome(); if(full) hideFloat();
   if(S.setupOpen||!S.game){renderSetup(); return;}
   const G=S.game, m=$('#main'), me=viewerOf(G), o=opp(G,me);
   if(G.prompt&&G.prompt.t==='target'&&me===G.prompt.p&&!S.tgt) S.tgt={kind:'prompt',src:G.prompt.src,slots:G.prompt.slots,picks:[],name:G.prompt.why};
@@ -4898,11 +5722,15 @@ function renderTable(full){
     if(!arena||load('sb.arpanel',false)){pvLayout(); renderPreview();}
   }
   if(arena) setTimeout(drawArrows,0);
-  const motion=arena&&!full&&!matchMedia('(prefers-reduced-motion: reduce)').matches, before=motion?arSnapshot():null;
+  const mo=fxMotion(), motion=arena&&!full&&mo!=='off', before=motion?arSnapshot():null;
   $('#gboard').innerHTML=(arena?arBoardHTML(me)+passScreenHTML(G):seatHTML(o,true)+centerHTML(me)+seatHTML(me,false)+handHTML(me)+passScreenHTML(G));
   { const gm=$('#game'); if(gm){ gm.classList.toggle('watching',!!G.watch); let wb=$('#wbar');
       if(G.watch){ if(!wb){wb=document.createElement('div'); wb.id='wbar'; gm.appendChild(wb);} wb.innerHTML=wbarHTML(G);} else if(wb) wb.remove(); } }
-  if(before) arAnimate(before);
+  if(arena) fxSafe(fxLayout);
+  const fxp=fxDiff(G,full);                       /* what happened since the last redraw: sound, impact and motion */
+  const rich=arena&&mo==='full';
+  if(before){ if(rich) fxSafe(()=>fxAnimate(before,fxp)); else arAnimate(before); }
+  fxSafe(()=>fxPlay(fxp,rich?before:null));
   if(arena) applyMat();
   $('#glog').innerHTML=G.log.slice(0,80).map(l=>`<div class="${l.startsWith('—')?'turnlog':''}">${esc(l)}</div>`).join('');
   if(S.fxShuffle){S.fxShuffle=false; shuffleFx();}
@@ -4914,21 +5742,24 @@ function renderTable(full){
       <div class="foot"><button class="btn" data-tzcancel>${S.tgt.kind==='prompt'?'Choose nothing':'Cancel'}</button></div>`,'wide');
   }
   const lifeNow=G.players.map(P=>P.life);
-  if(S.prevLife&&S.prevLife.length===lifeNow.length) lifeNow.forEach((v,i)=>{const d=v-S.prevLife[i]; if(!d) return;
+  if(!rich&&S.prevLife&&S.prevLife.length===lifeNow.length) lifeNow.forEach((v,i)=>{const d=v-S.prevLife[i]; if(!d) return;
     document.querySelectorAll(`[data-pbadge="${i}"],[data-tp="${i}"]`).forEach(el=>{el.classList.add(d<0?'hurt':'heal'); const f=document.createElement('span'); f.className='lifefloat '+(d<0?'neg':'pos'); f.textContent=(d>0?'+':'−')+Math.abs(d); el.append(f); setTimeout(()=>f.remove(),1500);});});
   S.prevLife=lifeNow;
   if(S.pv&&S.pv.iid&&!G.cards[S.pv.iid]){S.pv.iid=null;}
   if(!full) renderPreview();
   scheduleAI();
-  if(G.over&&!S.overShown&&G.watch){S.overShown=true; if(S.W) S.W.paused=true; openModal(`<span class="label">Game over</span><h2>${G.over.winner>=0?esc(G.players[G.over.winner].name)+' wins':'Draw'}</h2><p style="margin:0">${esc(G.over.text)} Turn ${G.turn}.</p><p class="hint" style="margin:0">Use the playback bar to rewind and study any moment of the game.</p><div class="foot"><button class="btn" data-modal-close>Look at the board</button><button class="btn" data-w="start" data-modal-close>Replay from the start</button><button class="btn" data-g="setup">New game</button><button class="btn pri" data-g="rematch">Watch again</button></div>`,'narrow');}
-  if(G.over&&!S.overShown){S.overShown=true; openModal(`<h2>${G.mode==='solo'||G.vsAI?(G.over.winner===0?'You win':'You lose'):G.over.winner>=0?esc(G.players[G.over.winner].name)+' wins':'Draw'}</h2><p style="margin:0">${esc(G.over.text)}</p><div class="foot"><button class="btn" data-modal-close>Look at the board</button><button class="btn" data-g="setup">New game</button><button class="btn pri" data-g="rematch">Rematch</button></div>`,'narrow');}
+  if(G.over&&!S.overShown&&G.watch){S.overShown=true; if(S.W) S.W.paused=true; setTimeout(()=>{ if(S.game!==G||route()!=='play'||S.setupOpen||!$('#modal').hidden) return; openModal(`<span class="label">Game over</span><h2>${G.over.winner>=0?esc(G.players[G.over.winner].name)+' wins':'Draw'}</h2><p style="margin:0">${esc(G.over.text)} Turn ${G.turn}.</p><p class="hint" style="margin:0">Use the playback bar to rewind and study any moment of the game.</p><div class="foot"><button class="btn" data-modal-close>Look at the board</button><button class="btn" data-w="start" data-modal-close>Replay from the start</button><button class="btn" data-g="setup">New game</button><button class="btn pri" data-g="rematch">Watch again</button></div>`,'narrow');},rich&&fxp.ev.length?1500:0);}
+  if(G.over&&!S.overShown){S.overShown=true; const won=G.mode==='solo'||G.vsAI?G.over.winner===0:null;
+    const show=()=>{ if(S.game!==G||route()!=='play'||S.setupOpen||!$('#modal').hidden) return;
+      openModal(`<h2 class="over-h ${won===true?'win':won===false?'lose':''}">${won===true?'You win':won===false?'You lose':G.over.winner>=0?esc(G.players[G.over.winner].name)+' wins':'Draw'}</h2><p style="margin:0">${esc(G.over.text)}</p><div class="foot"><button class="btn" data-modal-close>Look at the board</button><button class="btn" data-g="setup">New game</button><button class="btn pri" data-g="rematch">Rematch</button></div>`,'narrow');};
+    if(rich&&fxp.ev.length) setTimeout(show,1500); else show(); }
 }
 function shuffleFx(){
   const g=$('#gboard'); if(!g||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const fx=document.createElement('div'); fx.className='riffle';
   fx.innerHTML=`<div class="half l">${[0,1,2,3,4,5].map(i=>`<div class="rc" style="--i:${i}"><div class="back"></div></div>`).join('')}</div><div class="half r">${[0,1,2,3,4,5].map(i=>`<div class="rc" style="--i:${i}"><div class="back"></div></div>`).join('')}</div><div class="riffle-lbl">Shuffling</div>`;
   g.append(fx);
-  const pile=g.querySelector(`.seat.near .pile2.library`);
+  const pile=g.querySelector(`.seat.near .pile2.library,.ar-bottom .pile2.library`); snd('shuffle');
   setTimeout(()=>{
     if(pile){const a=fx.getBoundingClientRect(), b=pile.getBoundingClientRect(); fx.style.setProperty('--tx',`${b.left+b.width/2-(a.left+a.width/2)}px`); fx.style.setProperty('--ty',`${b.top+b.height/2-(a.top+a.height/2)}px`);}
     fx.classList.add('fly');
@@ -4948,7 +5779,7 @@ function afterAct(){
   /* Arena-style: show the result for a moment (a spell on the stack, a declared attack), then pass where you have no stop */
   clearTimeout(S.apT);
   if(tableStyle()==='arena'&&S.game&&autoPassable(S.game)){
-    const wait=matchMedia('(prefers-reduced-motion: reduce)').matches?0:(S.game.stack.length?550:250);
+    const wait=Math.max(fxMotion()==='off'&&matchMedia('(prefers-reduced-motion: reduce)').matches?0:(S.game.stack.length?550:250),fxHold());
     S.apT=setTimeout(()=>{if(!S.game||!autoPassable(S.game)) return; autoPass(); saveGame(); renderTable();},wait);
   }
 }
@@ -4964,7 +5795,7 @@ function doAct(a,{silent}={}){
       <div class="foot"><button class="btn" data-modal-close>OK</button><button class="btn" id="ovr">A card lets me do this</button></div>`,'narrow');
     const run=by=>{const s2=JSON.stringify(S.game), b2=beforeOf(S.game); const r2=act(S.game,a,by); if(r2.ok){commit(s2,b2); S.sel.clear(); if(a.t==='block'){S.blocks={}; S.blkSel=null;} afterAct();} else {S.game=JSON.parse(s2); toast(r2.why);}};
     $('#ovr').onclick=()=>{closeModal(); if(S.game.strict) pickSource('Which card lets you do this?',iid=>run(cname(S.game,iid))); else run(true);};
-  }else if(!silent) toast(r.why);
+  }else if(!silent){toast(r.why); snd('deny');}
   return false;
 }
 function fxAct(a,prefer){withSource(src=>{
@@ -5016,13 +5847,14 @@ function startActivate(iid,ab){
 }
 function pickTarget(t){
   const G=S.game, sl=tgtSlot(), why=targetProblem(G,sl,t,viewerOf(G),S.tgt.iid||S.tgt.src,S.tgt.picks);
-  if(why){toast(why); return;}
-  S.tgt.picks.push(t);
+  if(why){toast(why); snd('deny'); return;}
+  snd('target'); S.tgt.picks.push(t);
   if(S.tgt.picks.length<S.tgt.slots.length){renderTable(); return;}
   const T=S.tgt; S.tgt=null;
-  if(T.kind==='cast') doAct({t:'cast',iid:T.iid,x:T.x,targets:T.picks,...(T.alt?{alt:T.alt}:{}),...(T.mode!=null?{mode:T.mode}:{})});
-  else if(T.kind==='ability') doAct({t:'activate',iid:T.iid,ab:T.ab,targets:T.picks});
-  else doAct({t:'answer',targets:T.picks});
+  const done=T.kind==='cast'?doAct({t:'cast',iid:T.iid,x:T.x,targets:T.picks,...(T.alt?{alt:T.alt}:{}),...(T.mode!=null?{mode:T.mode}:{})})
+    :T.kind==='ability'?doAct({t:'activate',iid:T.iid,ab:T.ab,targets:T.picks})
+    :doAct({t:'answer',targets:T.picks});
+  if(!done) renderTable();          /* the referee refused it: redraw, so the table stops asking for a target */
 }
 function castFlow(iid,forced){
   const G=S.game, c=G.db[G.cards[iid].id], cost=parseCost(String(c.cost||'').split(' // ')[0]), me=viewerOf(G), F=cardFx(c), w=where(G,iid);
@@ -5209,7 +6041,7 @@ function moreMenu(x,y){
 function gameClick(t,e){
   const G=S.game, me=G?viewerOf(G):0;
   if(G&&G.watch&&!S.setupOpen&&wClick(t)) return;
-  if(G&&G.watch&&!S.setupOpen&&t.closest('#game')){ const g=t.closest('[data-g]'); if(!g||!['setup','rematch','arlog','arpanel','resume'].includes(g.dataset.g)) return; }
+  if(G&&G.watch&&!S.setupOpen&&t.closest('#game')){ const g=t.closest('[data-g]'); if(!g||!['setup','rematch','arlog','arpanel','resume','tmenu','fs','snd'].includes(g.dataset.g)) return; }
   const sm=t.closest('[data-su-mode]'); if(sm){S.setup.mode=sm.dataset.suMode; if(S.setup.mode==='solo'&&!['random','draw'].includes(S.setup.first)) S.setup.first='random'; save('sb.setup',S.setup); renderSetup(); return;}
   const sai=t.closest('[data-su-ai]'); if(sai){S.setup.ai=sai.dataset.suAi; save('sb.setup',S.setup); renderSetup(); return;}
   const msel=t.closest('[data-matseat-open]'); if(msel){openMatPicker(+msel.dataset.matseatOpen); return;}
@@ -5221,6 +6053,7 @@ function gameClick(t,e){
   const g=t.closest('[data-g]');
   if(g){
     const k=g.dataset.g;
+    if(k==='start'||k==='start-anyway'||k==='resume'||k==='rematch'){ if(fxs().autofs) fxFullscreen(true); }
     if(k==='start') beginGame(false); else if(k==='start-anyway') beginGame(true);
     else if(k==='resume'){S.setupOpen=false; renderTable(true);}
     else if(k==='aisettings'){openAISettings();}
@@ -5229,7 +6062,7 @@ function gameClick(t,e){
     else if(k==='rematch'){closeModal(); S.overShown=false; beginGame(!!G&&G.format!==S.setup.format);}
     else if(!G) return;
     else if(k==='keep') doAct({t:'keep'});
-    else if(k==='mull'){doAct({t:'mull'}); const el=document.querySelector('.seat.near .pile2.library'); if(el){el.classList.add('shuf'); setTimeout(()=>el.classList.remove('shuf'),900);}}
+    else if(k==='mull'){doAct({t:'mull'}); const el=document.querySelector('.seat.near .pile2.library,.ar-bottom .pile2.library'); if(el){el.classList.add('shuf'); setTimeout(()=>el.classList.remove('shuf'),900);}}
     else if(k==='bottom') doAct({t:'bottom',iids:[...S.sel]});
     else if(k==='discard') doAct({t:'discard',iids:[...S.sel]});
     else if(k==='pass') doAct({t:'pass'});
@@ -5237,13 +6070,16 @@ function gameClick(t,e){
     else if(k==='attack') doAct({t:'attack',iids:[...S.sel]});
     else if(k==='selall'){for(const i of G.players[me].zones.battlefield) if(!canAttack(G,i)) S.sel.add(i); renderTable();}
     else if(k==='block') doAct({t:'block',blocks:{...S.blocks}});
-    else if(k==='undo'){const s=S.hist.pop(); if(s){S.game=JSON.parse(s); S.sel.clear(); S.blocks={}; saveGame(); renderTable(); toast('Undone.');}}
+    else if(k==='undo'){const s=S.hist.pop(); if(s){S.game=JSON.parse(s); S.sel.clear(); S.blocks={}; FX.skip=true; saveGame(); renderTable(); toast('Undone.');}}
     else if(k==='token') openTokens2();
     else if(k==='menu'){const r=g.getBoundingClientRect(); moreMenu(r.left,r.bottom+4);}
     else if(k==='fxdone') doAct({t:'fxdone'});
     else if(k==='arlog'){S.arLog=!S.arLog; renderTable();}
     else if(k==='arpanel'){save('sb.arpanel',!load('sb.arpanel',false)); renderTable(true);}
     else if(k==='fullctl'){save('sb.fullctl',!fullControl()); toast(fullControl()?'Full control: Spellbench won’t pass priority for you.':'Auto-pass is back on: Spellbench passes where you have no stop.'); renderTable();}
+    else if(k==='tmenu') openBrandMenu(g);
+    else if(k==='fs') fxFullscreen();
+    else if(k==='snd'){fxSet({snd:!fxs().snd}); renderTable(); if(fxs().snd){SND.armed=true; snd('turn',{mine:true});} toast(fxs().snd?'Table sound is on.':'Table sound is off.');}
     else if(k==='tgtcancel'){S.tgt=null; renderTable();}
     else if(k==='tgtskip'){S.tgt=null; doAct({t:'answer',skip:true});}
     else if(k==='takeover'){G.viewer=actorOf(G); S.sel.clear(); S.blocks={}; S.blkSel=null; saveGame(); renderTable(true);}
@@ -5859,8 +6695,8 @@ function closeMenu(){$('#menu').hidden=true; const b=$('#brandbtn'); if(b) b.set
 /* ---------- the Spellbench logo menu ---------- */
 function liveGame(){const G=S.W&&S.W.cur>=0?S.W.live:S.game; return G&&!G.over?G:null;}
 function goSetup(mode){ if(mode){S.setup=Object.assign(S.setup||{},{mode}); save('sb.setup',S.setup);} S.setupOpen=true; if(route()!=='play') location.hash='#play'; else renderTable(true); }
-function openBrandMenu(){
-  const b=$('#brandbtn'), r=b.getBoundingClientRect(), G=liveGame(), watching=!!(G&&G.watch);
+function openBrandMenu(anchor){
+  const b=anchor||$('#brandbtn'), r=b.getBoundingClientRect(), G=liveGame(), watching=!!(G&&G.watch);
   const onTable=route()==='play'&&!S.setupOpen;
   const items=[];
   if(G){
@@ -5877,9 +6713,15 @@ function openBrandMenu(){
     {label:'New deck',run:()=>onDecksAct('new')},
     {label:'Import deck list…',run:()=>onDecksAct('import')},
     '-',
+    {label:'Sound and effects…',run:()=>openFxSettings()},
     {label:'Music…',run:()=>openMusic()},
-    {label:'Backups…',run:()=>openBackups()});
-  openMenu(r.left,r.bottom+6,items); b.setAttribute('aria-expanded','true');
+    {label:'Backups…',run:()=>openBackups()},
+    {label:`Versions… (${APP.version})`,run:()=>openVersions()});
+  if(document.body.classList.contains('in-match')) items.push('-',{head:'Go to'},
+    {label:'Decks',run:()=>{location.hash='#decks';}},{label:'Deck builder',run:()=>{location.hash='#build';}},
+    {label:'Collection',run:()=>{location.hash='#collection';}},{label:'Sealed',run:()=>{location.hash='#sealed';}});
+  if(APP.archived) items.unshift({head:`Older version ${APP.version}`},{label:'Open the newest version',run:()=>{location.href='spellbench.html?latest';}},'-');
+  openMenu(r.left,r.bottom+6,items); if(!anchor) b.setAttribute('aria-expanded','true');
 }
 function confirmAbort(){
   const G=liveGame(); if(!G) return;
@@ -5969,6 +6811,7 @@ document.addEventListener('keydown',e=>{
   if(mod||e.altKey) return;
   if(k==='n'||k===' '){const b=document.querySelector('.ctl-btns .btn.pri'); if(b&&!b.disabled){e.preventDefault(); b.click();}}
   else if(k==='e'){const b=document.querySelector('[data-g="endturn"]'); if(b){e.preventDefault(); b.click();}}
+  else if(k==='f'&&tableStyle()==='arena'){e.preventDefault(); fxFullscreen();}
 });
 window.addEventListener('resize',()=>{if(route()==='play'&&S.game&&$('#game')) renderTable();});
 let lpTimer=0;
@@ -6170,6 +7013,7 @@ fetch('api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
     im.onerror=()=>next(i+1); im.src=urls[i]; })(0);
 })();
 render();
+fxSafe(verBoot);
 </script>
 </body>
 </html>

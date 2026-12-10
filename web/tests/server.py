@@ -1,0 +1,43 @@
+"""Stand-in for the Spellbench Web launcher, for looking at the app in the workspace."""
+import json, os, sys
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+
+ROOT = sys.argv[1]
+PORT = int(sys.argv[2])
+
+
+class H(SimpleHTTPRequestHandler):
+    def __init__(self, *a, **k):
+        super().__init__(*a, directory=ROOT, **k)
+
+    def log_message(self, *a):
+        pass
+
+    def _json(self, obj, code=200):
+        b = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(b)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        p = self.path.split('?')[0]
+        if p == '/api/ping':
+            return self._json({'spellbench': 5, 'backups': True, 'cache': True, 'ai': True, 'music': True, 'mats': True})
+        if p == '/mats/index.json':
+            d = os.path.join(ROOT, 'mats')
+            return self._json(sorted(os.listdir(d)) if os.path.isdir(d) else [])
+        if p in ('/packs/index.json', '/soundtrack/index.json', '/api/backups'):
+            return self._json([])
+        return super().do_GET()
+
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length') or 0)
+        if n:
+            self.rfile.read(n)
+        return self._json({'ok': True, 'name': 'stand-in'})
+
+
+ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
