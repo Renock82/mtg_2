@@ -854,6 +854,11 @@ body.in-match #float:not(.big){animation:fxfloat .13s ease-out .16s backwards}
 /* the note after an update, and the notice when an older version is set to open */
 #vernote{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:940;max-width:min(430px,calc(100% - 32px));display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--accent);box-shadow:0 14px 40px rgb(0 0 0/.4);font-size:13.5px}
 #vernote h3{font-size:17px}
+#vernote.welcome{max-width:min(470px,calc(100% - 32px))}
+.sheet.about a{color:var(--accent)}
+.sheet.about .notice a{color:inherit}
+/* whose picture a deck tile shows */
+.dtile .art .art-by{position:absolute;right:6px;bottom:5px;max-width:calc(100% - 12px);font-size:10.5px;line-height:1.25;color:rgb(255 255 255/.92);background:rgb(8 12 18/.62);padding:2px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vernote .row-wrap{gap:6px}
 #verpin{position:fixed;inset:0;z-index:960;display:grid;place-items:center;padding:16px;background:rgb(5 8 12/.72);backdrop-filter:blur(4px)}
 #verpin .sheet{width:min(460px,100%)}
@@ -945,7 +950,8 @@ function slim(c){
     pt,loy:c.loyalty||f0.loyalty||'',
     colors:c.colors||f0.colors||[],ci:c.color_identity||[],
     set:c.set||'',num:c.collector_number||'',rarity:c.rarity||'',
-    img:img.normal||'',art:img.art_crop||'',back:back?back.normal:'',legal
+    img:img.normal||'',art:img.art_crop||'',back:back?back.normal:'',legal,
+    artist:c.artist||f0.artist||''
   };
 }
 const isBasic=c=>/\bBasic\b/.test(c.type||'')&&/\bLand\b/.test(c.type||'');
@@ -3377,6 +3383,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;
 const uid=()=>Date.now().toString(36)+Math.floor(rnd()*1e9).toString(36);
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){toast('Could not save. Browser storage is full or blocked.');return false;}}
+/* nothing of Spellbench in this browser yet: a first start, not an update. Read here, before anything is saved. */
+const FIRST_START=(()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||''; if(k.startsWith('sb.')||k.startsWith('spellbench.')) return false;} return true;}catch(e){return false;}})();
 function sym(s){
   const code=s.replace(/\//g,'');
   return `<img class="ms" alt="{${esc(s)}}" title="{${esc(s)}}" ${imgAttrs([[`https://svgs.scryfall.io/card-symbols/${encodeURIComponent(code)}.svg`,`cache/_spellbench/symbols/${fsName(code)}.svg`]])}>`;
@@ -3386,7 +3394,7 @@ let toastT=0;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200);}
 function stripeOf(c){const cs=c.colors||[];return cs.length>1?'var(--mM)':cs.length?`var(--m${cs[0]})`:'var(--mC)';}
 /* ---------- local picture cache ----------
-   With the launcher running, every picture is looked up in C:\MTG\cache first (cards by set, symbols in _spellbench).
+   With the launcher running, every picture is looked up in the cache folder next to Spellbench first (cards by set, symbols in _spellbench).
    If it isn't there yet, it loads from Scryfall and the launcher saves a copy for next time. */
 const CACHE_OK=/^https:\/\/(cards|svgs)\.scryfall\.io\//;
 const fsName=x=>String(x||'').replace(/[<>:"\/\\|?*\x00-\x1f]/g,'').replace(/\s+/g,' ').trim().slice(0,90).replace(/[. ]+$/,'')||'card';
@@ -3435,9 +3443,12 @@ const reg=c=>{cardIndex[c.id]=c;return c;};
 
 /* ---------- Scryfall ---------- */
 const API='https://api.scryfall.com';
-let nextSlot=0;
+/* Scryfall's limits (scryfall.com/docs/api/rate-limits): searches, lookups by name and card collections 2 a second,
+   everything else 10 a second. An answer of 429 means "too fast": wait half a minute, then try once more. */
+const SF_SLOW=/\/cards\/(search|named|random|collection)\b/;
+let nextSlot=0, sfPauseMs=30000;
 async function sf(path,opts={}){
-  const now=Date.now(), wait=Math.max(0,nextSlot-now); nextSlot=now+wait+110;
+  const now=Date.now(), wait=Math.max(0,nextSlot-now); nextSlot=now+wait+(SF_SLOW.test(path)?520:110);
   if(wait) await new Promise(r=>setTimeout(r,wait));
   let r;
   try{
@@ -3446,6 +3457,14 @@ async function sf(path,opts={}){
     ?'Scryfall blocks pages opened straight from a file. Start Spellbench with the launcher instead, so it runs at http://localhost.'
     :/^https?:$/.test(location.protocol)?'Can’t reach Scryfall. Check your internet connection.'
     :'This preview can’t reach Scryfall. Save the file and start it with the launcher.');}
+  if(r.status===429){
+    const n=$('#net'); n.hidden=false;
+    if(opts.again){ n.textContent='Scryfall is still asking for a pause. Wait a minute, then try again.'; throw new Error(n.textContent); }
+    const ra=parseInt(r.headers.get('Retry-After'),10), pause=(ra>0&&ra<=120?ra*1000:sfPauseMs)+1000;
+    nextSlot=Date.now()+pause;
+    n.textContent=`Scryfall asked for a pause (too many requests at once). Carrying on in ${Math.round(pause/1000)} seconds.`;
+    return sf(path,Object.assign({},opts,{again:true}));
+  }
   setNet(true);
   const j=await r.json().catch(()=>null);
   if(!r.ok){ if(r.status===404&&opts.allow404) return null; throw new Error((j&&j.details)||`Scryfall answered with error ${r.status}.`); }
@@ -3564,7 +3583,10 @@ function colorDots(d){
 function deckArt(d){
   const pick=d.commander[0]||[...d.main].filter(e=>primaryType(e.c)!=='Land').sort((a,b)=>b.c.cmc-a.c.cmc||b.n-a.n)[0]||d.main[0]||d.side[0];
   const at=pick&&pick.c.art?imgAttrs([[pick.c.art,cardCachePath(pick.c,0,'art')]]):null;
-  return at?`<img ${at} alt="" loading="lazy">`:'<div class="back"></div>';
+  if(!at) return '<div class="back"></div>';
+  /* the picture is a crop, so say whose it is (Scryfall's image guidelines); cards saved before 1.1.2 carry no artist */
+  const c=pick.c;
+  return `<img ${at} alt="" loading="lazy"><span class="art-by" title="${esc(c.name)}${c.artist?', illustrated by '+esc(c.artist):''}. © Wizards of the Coast.">${c.artist?'Art: '+esc(c.artist):'Art from '+esc(c.name)}</span>`;
 }
 function renderDecks(){
   const m=$('#main');
@@ -3603,7 +3625,7 @@ function renderDecks(){
         <button class="btn" data-act="new">Start from scratch</button>
       </div>
     </section>`}
-    <p class="notice">Spellbench Web is unofficial Fan Content permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noopener">Fan Content Policy</a>. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card data and images come from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Decks are saved in this browser only.</p>
+    <p class="notice">Spellbench Web is unofficial Fan Content permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noopener">Fan Content Policy</a>. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card data and images come from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Decks are saved in this browser only. <a href="#about" data-about>About and licence</a></p>
   </div>`;
 }
 async function onDecksAct(act,id){
@@ -4955,9 +4977,16 @@ function arAnimate(prev){
    ==================================================================================================== */
 /* a copy kept under the name spellbench-web-<version>.html is an earlier version */
 function verIsArchive(){try{return /^spellbench-web-\d/i.test(decodeURIComponent(location.pathname.split('/').pop()||''));}catch(e){return false;}}
-const APP={name:'Spellbench Web',version:'1.1.1',date:'2026-12-10',archived:verIsArchive()};
+const APP={name:'Spellbench Web',version:'1.1.2',date:'2026-12-10',archived:verIsArchive()};
 /* newest first; shown under Versions in the Spellbench menu */
 const CHANGES=[
+  {v:'1.1.2',date:'2026-12-10',title:'Ready to hand to another player',sum:'Spellbench can be unpacked and started on any Windows computer.',items:[
+    'A first start on a computer gets a short welcome instead of an update note.',
+    'Backups and Music describe their folders as next to Spellbench, wherever it was unpacked.',
+    'About Spellbench Web, in the Spellbench menu: the licence, the notice that this is unofficial fan content, and the projects Spellbench is built on.',
+    'Requests to Scryfall follow its current limits: searches, imports and set downloads go out half a second apart, and if Scryfall asks for a pause, Spellbench waits and then carries on by itself.',
+    'A deck tile names the artist of the picture it shows (for cards added from this version on; older ones name the card).'
+  ]},
   {v:'1.1.1',date:'2026-12-10',title:'The version number on screen',sum:'The version you are using is shown at the top left.',items:[
     'The version you are using is shown at the top left: next to the Spellbench name, and under the Spellbench logo at the table. An earlier version shows its number in amber, with the words “earlier version” next to the name.',
     'After an update, the note and this screen list everything that is new since the version you last used, not only the newest changes.'
@@ -5025,6 +5054,25 @@ function openFxSettings(){
   document.querySelector('[data-fxmusic]').onclick=()=>openMusic();
 }
 
+/* ---------- about: licence, the unofficial notice, what Spellbench is built on ---------- */
+function openAbout(){
+  const a=(href,text)=>`<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+  openModal(`<span class="label">About</span><h2>Spellbench Web</h2>
+    <p style="margin:0">Version ${APP.version}, ${esc(verDate(APP.date))}${APP.archived?' (an earlier version)':''}. A deck builder, collection, sealed pack opener and refereed play table for Magic: The Gathering.</p>
+    <p class="notice" style="margin:0">Spellbench Web is unofficial Fan Content permitted under the ${a('https://company.wizards.com/en/legal/fancontentpolicy','Fan Content Policy')}. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+    <div><div class="label" style="margin-bottom:6px">Licence</div>
+      <p style="margin:0">Spellbench Web is free software: you may use it, share it and change it under the terms of the GNU General Public License, version 3. It comes with no warranty of any kind. The full text is in ${a('LICENSE.txt','LICENSE.txt')} in the Spellbench folder, and ${a('NOTICES.txt','NOTICES.txt')} lists what belongs to whom. The source of the app is the file spellbench.html itself.</p></div>
+    <div><div class="label" style="margin-bottom:6px">Built on</div><ul class="vernew">
+      <li><b>Forge</b>: the card scripts that tell the referee what each card does (GPL-3, ${a('https://github.com/Card-Forge/forge','github.com/Card-Forge/forge')}). They are in the forge folder.</li>
+      <li><b>mtg.wtf</b>: the booster and print-sheet data behind the pack openings, by Tomasz Wegrzanowski (MIT licence).</li>
+      <li><b>Scryfall</b>: card data and pictures, downloaded by your own computer as you need them. Scryfall is not involved in Spellbench and does not endorse it.</li>
+      <li>The typefaces IBM Plex and Marcellus SC, from Google Fonts (SIL Open Font License).</li>
+    </ul></div>
+    <div class="foot"><button class="btn" data-about-ver>Versions…</button><button class="btn pri" data-modal-close>Close</button></div>`,'narrow about');
+  document.querySelector('[data-about-ver]').onclick=()=>openVersions();
+}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-about]'); if(a){e.preventDefault(); openAbout();}});
+
 /* ---------- versions: what's new, earlier versions kept next to Spellbench, and which one opens ---------- */
 function verFileOK(f){return f==='spellbench.html'||/^spellbench-web-[0-9][0-9a-z.\-]*\.html$/i.test(String(f||''));}
 const verDate=s=>{try{return new Date(s+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'});}catch(e){return s||'';}};
@@ -5078,6 +5126,17 @@ function verNote(seen){
   let n=0; const t=setInterval(()=>{ if(++n>25){clearInterval(t); return;} if(!S.srv||BK.busy) return; clearInterval(t);
     bkNow('manual').then(ok=>{const s=d.querySelector('[data-vnbk]'); if(ok&&s){s.hidden=false; s.textContent='Your decks, collection and saved game were backed up first (Backups shows it as made just now).';}}); },800);
 }
+/* the very first start in this browser: nothing to back up and nothing that changed, so a welcome instead */
+function verWelcome(){
+  document.getElementById('vernote')?.remove();
+  const d=document.createElement('div'); d.id='vernote'; d.className='welcome'; d.setAttribute('role','status');
+  d.innerHTML=`<span class="label">Welcome</span><h3>Spellbench Web ${APP.version}</h3>
+    <span>To try it, pick an example deck and choose <b>Play vs computer</b>. To make your own, use <b>New deck</b> or <b>Import deck list</b>.</span>
+    <span class="muted">Card pictures come from Scryfall the first time a card is shown, so a first game needs the internet. Your decks are kept in this browser, and backed up to the backups folder next to Spellbench.</span>
+    <div class="row-wrap"><button class="btn sm pri" data-vn="x">Got it</button><button class="btn sm" data-vn="fx">Sound and effects</button><button class="btn sm ghost" data-vn="about">About</button></div>`;
+  document.body.append(d);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-vn]'); if(!b) return; e.stopPropagation(); d.remove(); if(b.dataset.vn==='fx') openFxSettings(); else if(b.dataset.vn==='about') openAbout();});
+}
 /* an earlier version is set to open: say so, wait a moment, then hand over */
 function verPinNotice(v){
   const d=document.createElement('div'); d.id='verpin'; let left=5;
@@ -5094,7 +5153,7 @@ function verBoot(){
   APP.archived=verIsArchive();
   if(APP.archived||location.protocol==='file:') return;
   let seen=null; try{seen=localStorage.getItem('spellbench.ver'); if(seen!==APP.version) localStorage.setItem('spellbench.ver',APP.version);}catch(e){return;}
-  if(seen!==APP.version) verNote(seen);
+  if(seen!==APP.version){ if(FIRST_START) verWelcome(); else verNote(seen); }
   const pin=localStorage.getItem('spellbench.pin');
   if(!pin||pin===APP.version||/[?&]latest\b/.test(location.search)) return;
   verList().then(list=>{
@@ -5578,6 +5637,7 @@ function matchChrome(){
   const on=route()==='play'&&!!S.game&&!S.setupOpen&&tableStyle()==='arena'&&fxImm();
   const was=document.body.classList.contains('in-match');
   document.body.classList.toggle('in-match',on);
+  if(on&&!was) document.getElementById('vernote')?.remove();       /* the welcome or update note would sit on your portrait */
   if(on&&!was&&!localStorage.getItem('spellbench.immTip')){ try{localStorage.setItem('spellbench.immTip','1');}catch(e){} setTimeout(()=>toast('The table has the whole screen now. The Spellbench logo at the top left opens the menu; F is full screen.'),900); }
 }
 /* size the cards to the window: as large as two rows per player allow, smaller when a battlefield fills up */
@@ -6764,7 +6824,8 @@ function openBrandMenu(anchor){
     {label:'Sound and effects…',run:()=>openFxSettings()},
     {label:'Music…',run:()=>openMusic()},
     {label:'Backups…',run:()=>openBackups()},
-    {label:`Versions… (${APP.version})`,run:()=>openVersions()});
+    {label:`Versions… (${APP.version})`,run:()=>openVersions()},
+    {label:'About Spellbench Web…',run:()=>openAbout()});
   if(document.body.classList.contains('in-match')) items.push('-',{head:'Go to'},
     {label:'Decks',run:()=>{location.hash='#decks';}},{label:'Deck builder',run:()=>{location.hash='#build';}},
     {label:'Collection',run:()=>{location.hash='#collection';}},{label:'Sealed',run:()=>{location.hash='#sealed';}});
@@ -6871,7 +6932,7 @@ document.addEventListener('pointerdown',e=>{
 ['pointerup','pointermove','pointercancel'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointermove'&&e.pointerType==='mouse') return; clearTimeout(lpTimer);}));
 
 /* ---------- backups ----------
-   Everything Spellbench keeps (all "sb." browser-storage keys) is written to C:\MTG\backups by the launcher:
+   Everything Spellbench keeps (all "sb." browser-storage keys) is written to the backups folder next to Spellbench by the launcher:
    automatically when something has changed (checked every minute, and when the tab is hidden), and on demand. */
 S.srv=localStorage.getItem('spellbench.srv')==='1';   /* assume the launcher is there if it was last time; checked below */
 const BK={sig:localStorage.getItem('spellbench.bkSig')||'',last:localStorage.getItem('spellbench.bkLast')||'',busy:false};
@@ -6887,7 +6948,7 @@ async function bkNow(kind){
   }catch(e){return false;}finally{BK.busy=false;}
 }
 function bkAuto(){if(!S.srv) return; const sig=bkSig(bkData()); if(sig!==BK.sig) bkNow('auto');}
-function bkBadge(){const b=$('#bkbtn'); if(!b) return; b.classList.toggle('ok',!!(S.srv&&BK.last)); b.title=S.srv?(BK.last?`Last backup ${bkAgo(BK.last)}. Click to back up or restore.`:'Back up or restore your decks, collection and games'):'Backups: start Spellbench with Start Spellbench Web.bat to save them to C:\\MTG\\backups';}
+function bkBadge(){const b=$('#bkbtn'); if(!b) return; b.classList.toggle('ok',!!(S.srv&&BK.last)); b.title=S.srv?(BK.last?`Last backup ${bkAgo(BK.last)}. Click to back up or restore.`:'Back up or restore your decks, collection and games'):'Backups: start Spellbench with Start Spellbench Web.bat to save them to the backups folder next to it';}
 function bkAgo(iso){const m=Math.round((Date.now()-new Date(iso))/60000); return m<1?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(iso).toLocaleString();}
 const BK_KIND={auto:'Automatic',manual:'Made by you','before-restore':'Before a restore'};
 function bkParse(name){const m=String(name).match(/^spellbench-(\d{4})-(\d\d)-(\d\d)_(\d\d)(\d\d)(\d\d)-([a-z-]+)/); if(!m) return {when:name,kind:''}; const d=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]); return {when:d.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}),kind:BK_KIND[m[7].replace(/_\d+$/,'')]||m[7]};}
@@ -6895,7 +6956,7 @@ const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024)
 async function openBackups(){
   let list=[]; if(S.srv){try{list=await (await fetch('api/backups',{cache:'no-store'})).json();}catch(e){}}
   openModal(`<span class="label">Backups</span><h2>Back up and restore</h2>
-    <p class="muted" style="margin:0">${S.srv?`Your decks, collection, sealed openings, the game in progress and your settings are backed up to <b>C:\\MTG\\backups</b> automatically whenever they change. The last 30 automatic backups are kept, plus every backup you make yourself.${BK.last?` Last backup ${esc(bkAgo(BK.last))}.`:''}`
+    <p class="muted" style="margin:0">${S.srv?`Your decks, collection, sealed openings, the game in progress and your settings are backed up automatically, whenever they change, to the <b>backups</b> folder next to Spellbench. The last 30 automatic backups are kept, plus every backup you make yourself.${BK.last?` Last backup ${esc(bkAgo(BK.last))}.`:''}`
       :'Automatic backups need Spellbench to be started with <b>Start Spellbench Web.bat</b>. You can still download a backup file and restore from one.'}</p>
     <div class="row-wrap">${S.srv?'<button class="btn pri" data-bk="now">Back up now</button>':''}<button class="btn" data-bk="download">Download a backup file</button><button class="btn" data-bk="file">Restore from a file…</button><input type="file" id="bkfile" accept=".json,application/json" hidden></div>
     ${S.srv?(list.length?`<div class="label">Saved backups</div><div class="bk-list">${list.map(b=>{const P=bkParse(b.name); return `<div class="bk-row"><div><div>${esc(P.when)}</div><div class="k">${esc(P.kind)}</div></div><span class="mono muted">${kb(b.size)}</span><button class="btn sm" data-bkrestore="${esc(b.name)}">Restore</button></div>`;}).join('')}</div>`:'<p class="hint" style="margin:0">No backups yet. One is made automatically within a minute of your next change, or press Back up now.</p>'):''}
@@ -6933,7 +6994,7 @@ document.addEventListener('click',async e=>{
   if(!b&&!r) return; e.stopImmediatePropagation();
   if(r){try{const res=await fetch('backups/'+encodeURIComponent(r.dataset.bkrestore),{cache:'no-store'}); bkConfirm(await res.text(),bkParse(r.dataset.bkrestore).when);}catch(err){toast('Couldn’t read that backup.');} return;}
   const a=b.dataset.bk;
-  if(a==='now'){b.disabled=true; const ok=await bkNow('manual'); toast(ok?'Backed up to C:\\MTG\\backups.':'Backup failed. Is the Spellbench window still open?'); openBackups();}
+  if(a==='now'){b.disabled=true; const ok=await bkNow('manual'); toast(ok?'Backed up to the backups folder next to Spellbench.':'Backup failed. Is the Spellbench window still open?'); openBackups();}
   else if(a==='download') bkDownload();
   else if(a==='file') $('#bkfile').click();
   else if(a==='restore') bkRestore();
@@ -6949,7 +7010,7 @@ function srvBanner(v){
   d.querySelector('[data-srvhide]').onclick=()=>{sessionStorage.setItem('spellbench.srvHide','1'); d.remove();};
   d.querySelector('[data-srvre]').onclick=()=>fetch('api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{const v2=j&&j.spellbench||0; if(v2>=SRV_WANT) location.reload(); else srvBanner(v2);});
 }
-/* ---------- background music: the audio files in C:\MTG\soundtrack ---------- */
+/* ---------- background music: the audio files in the soundtrack folder next to Spellbench ---------- */
 const MUS={el:null,list:null,i:0,on:false,fade:0,blocked:false};
 const musCfg=()=>Object.assign({on:true,vol:0.35,where:'games',shuffle:true},load('sb.music',{}));
 const musName=p=>decodeURIComponent(String(p||'').split('/').pop()).replace(/\.[^.]+$/,'');
@@ -7010,7 +7071,7 @@ async function openMusic(){
   const c=musCfg(), L=MUS.list;
   openModal(`<span class="label">Background music</span><h2>Music</h2>
     <div id="muspanel" style="display:flex;flex-direction:column;gap:12px">
-      <p class="muted" style="margin:0">Spellbench plays the audio files in the <b>soundtrack</b> folder next to it (C:\\MTG\\soundtrack): mp3, m4a, mp4, ogg, wav, flac or webm. Add or remove files there any time.</p>
+      <p class="muted" style="margin:0">Spellbench plays the audio files in the <b>soundtrack</b> folder next to it: mp3, m4a, mp4, ogg, wav, flac or webm. Add or remove files there any time.</p>
       <label class="row-wrap" style="gap:8px;cursor:pointer"><input type="checkbox" data-musset="on" ${c.on?'checked':''}> Play music</label>
       <div class="fl"><span class="label">Play during</span><div class="seg"><button data-muswhere="games" class="${c.where!=='everywhere'?'on':''}">Games only</button><button data-muswhere="everywhere" class="${c.where==='everywhere'?'on':''}">Everywhere in Spellbench</button></div></div>
       <label class="fl"><span class="label">Volume</span><input type="range" min="0" max="100" value="${Math.round(c.vol*100)}" data-musvol style="width:100%"></label>

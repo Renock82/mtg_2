@@ -3,8 +3,8 @@ The browser version of Spellbench: deck builder, collection, sealed pack opening
 play table, all in one file, `spellbench.html`. The Godot version at the top of this repository
 is Spellbench Desktop.
 
-Personal use only. Card names and rules text belong to Wizards of the Coast; no card art, card
-backs, pack photos or music are included here.
+Unofficial fan content. Card names and rules text belong to Wizards of the Coast; no card art, card
+backs, pack photos or music are included here, or in the zip made from it.
 
 ## What's here
 - `spellbench.html`: the whole app, newest version. Its number is shown at the top left of the app
@@ -13,9 +13,14 @@ backs, pack photos or music are included here.
   `versions.json` lists them for the Versions screen in the app; `CHANGELOG.md` says what each
   version brought and how a version is released.
 - `Start Spellbench Web.bat` and `spellbench-server.ps1`: the launcher and its small local server.
+- `LICENSE.txt` (GNU GPL version 3) and `NOTICES.txt`: the licence and whose work is in here. The
+  app's About screen links to both.
+- `package/READ ME FIRST.txt` and `tools/make_zip.py`: the read-me for a new player and the script
+  that builds the zip to hand out (`python3 web/tools/make_zip.py`; see `CHANGELOG.md`).
+- `mats/README.txt`, `soundtrack/README.txt`: what a player can put in those folders.
 - `forge/`: card scripts packed from the Forge project (github.com/Card-Forge/forge, GPL-3; see
-  `forge/LICENSE.txt`). The referee reads card behaviour from them. Because of them, this folder
-  must be released under the GPL too if it's ever shared or published.
+  `forge/LICENSE.txt`). The referee reads card behaviour from them. Because of them, a copy of
+  Spellbench Web that is shared goes out under the GPL as a whole; since 1.1.2 it says so itself.
 - `packs/README.txt`: how to name your own pack photos for the opening show.
 - `tests/`: the test bench (a real browser playing the app; see `tests/README.md`).
 - `tools/devsplit.py`: splits `spellbench.html` into parts that are comfortable to edit, and joins

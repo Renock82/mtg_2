@@ -28,7 +28,8 @@ class H(SimpleHTTPRequestHandler):
             return self._json({'spellbench': 5, 'backups': True, 'cache': True, 'ai': True, 'music': True, 'mats': True})
         if p == '/mats/index.json':
             d = os.path.join(ROOT, 'mats')
-            return self._json(sorted(os.listdir(d)) if os.path.isdir(d) else [])
+            # like the real launcher: pictures only, so a read-me in the folder is not a mat
+            return self._json(sorted(f for f in os.listdir(d) if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp'))) if os.path.isdir(d) else [])
         if p in ('/packs/index.json', '/soundtrack/index.json', '/api/backups'):
             return self._json([])
         return super().do_GET()

@@ -1,0 +1,87 @@
+Spellbench Web @VERSION@
+====================
+
+A deck builder, card collection, sealed pack opener and play table for
+Magic: The Gathering, with a referee and a computer opponent. It runs in
+your web browser, on your own computer.
+
+Needs: Windows 10 or 11, a current browser (Edge, Chrome or Firefox) and,
+for card pictures and card search, the internet.
+
+
+Starting it
+-----------
+1. Unpack the whole zip first: right-click the zip and choose
+   "Extract All". Starting it from inside the zip does not work.
+2. Open the unpacked "Spellbench Web" folder and double-click
+   "Start Spellbench Web.bat".
+3. A black window opens and stays open, and Spellbench opens in your
+   browser at http://localhost:8765. Keep the black window open while
+   you play, and close it when you are done.
+
+Windows may show a warning before it runs the file, because the file
+arrived from another computer and carries no publisher's signature. If you
+trust where you got this copy, choose "Run" (or "More info", then "Run
+anyway"). The black window is Spellbench's own small server. It answers at
+the address localhost, which always means this computer.
+
+
+A first game
+------------
+The Decks screen shows a few example decks. Pick one and choose
+"Play vs computer". Card pictures are downloaded from Scryfall the first
+time each card is shown, so a first game needs the internet and the first
+pictures take a moment. After that they are kept on your computer.
+
+The version number is at the top left. The Spellbench menu (click the
+name) has Sound and effects, Backups, Versions and About.
+
+
+What is kept where
+------------------
+- Your decks, collection and games are kept by your browser, under the
+  address localhost:8765. Use the same browser each time.
+- While the black window is open, Spellbench also writes backups to a
+  "backups" folder here and card pictures to a "cache" folder here. Both
+  appear by themselves.
+- Backups (top right in the app) restores from any file in the backups
+  folder, which is also how you move to another browser or computer.
+- A newer zip can be unpacked over this folder. Your decks stay.
+
+
+Making it yours (all optional)
+------------------------------
+- mats\         table mats: any .jpg, .png or .webp picture
+- soundtrack\   background music: mp3, m4a, ogg, wav, flac ...
+- packs\        photos of booster packs for the pack-opening show
+- cardback.png  a picture for the back of the cards, placed next to
+                spellbench.html
+The three folders each hold a short README. Use pictures and music that
+you have the right to use.
+
+
+If something does not work
+--------------------------
+- "This site can't be reached": the black window is closed. Start
+  "Start Spellbench Web.bat" again.
+- "Could not start: port 8765 is busy": Spellbench is already running in
+  another black window. Use that one, or close it and start again.
+- No card pictures, or "Can't reach Scryfall": check the internet
+  connection.
+- Decks are missing: you are probably in a different browser from last
+  time. Go back to that browser, or restore a backup.
+
+
+What this is, and its licence
+-----------------------------
+Spellbench Web is unofficial Fan Content permitted under the Fan Content
+Policy. Not approved/endorsed by Wizards. Portions of the materials used
+are property of Wizards of the Coast. (C) Wizards of the Coast LLC.
+
+Spellbench Web is free software. You may use it, share it and change it
+under the terms of the GNU General Public License, version 3, which is in
+LICENSE.txt. It comes with no warranty. NOTICES.txt lists the projects it
+is built on. The source of the app is spellbench.html itself; the launcher
+is the two files that start it.
+
+No card pictures, card backs, pack photos or music come with it.

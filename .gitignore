@@ -19,3 +19,6 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# the zip for new players, built by web/tools/make_zip.py
+dist/

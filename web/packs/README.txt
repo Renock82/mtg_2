@@ -19,7 +19,7 @@ as the wrapper (the top strip still tears off). Two ways to name them:
 
 .jpg, .jpeg, .png and .webp all work. A straight-on picture of the front of
 the pack, cropped to its edges, looks best. Sets without a picture keep the
-generated foil wrapper. Start Spellbench with Start Spellbench.bat so it can
-find the pictures.
+generated foil wrapper. Start Spellbench with "Start Spellbench Web.bat" so
+it can find the pictures.
 
 Use pictures you have the right to use, such as photos of your own packs.

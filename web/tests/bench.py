@@ -42,7 +42,7 @@ def sf_card(name):
     cid = ('ice-' + num) if pr else 'x-' + ''.join(ch for ch in name.lower() if ch.isalnum())
     o = {'object': 'card', 'id': cid, 'name': name, 'mana_cost': c['cost'], 'cmc': c['mv'], 'type_line': c['type'],
          'oracle_text': c['text'], 'colors': c['colors'], 'color_identity': list(c['ci']), 'set': 'ice' if pr else 'x',
-         'collector_number': num, 'rarity': pr['rarity'] if pr else 'common',
+         'collector_number': num, 'rarity': pr['rarity'] if pr else 'common', 'artist': (pr or {}).get('artist', ''),
          'legalities': {'vintage': 'legal', 'legacy': 'legal', 'commander': 'legal'},
          'image_uris': {'normal': f'https://cards.scryfall.io/normal/front/0/0/{cid}.jpg',
                         'art_crop': f'https://cards.scryfall.io/art_crop/front/0/0/{cid}.jpg'}}
@@ -63,6 +63,10 @@ def _route(r):
             c = sf_card(i.get('name', ''))
             (data if c else nf).append(c or i)
         return r.fulfill(status=200, content_type='application/json', body=json.dumps({'object': 'list', 'data': data, 'not_found': nf}))
+    if 'api.scryfall.com/cards/named' in u:
+        from urllib.parse import urlparse, parse_qs
+        q = parse_qs(urlparse(u).query); c = sf_card((q.get('fuzzy') or q.get('exact') or [''])[0])
+        return r.fulfill(status=200 if c else 404, content_type='application/json', body=json.dumps(c or {'object': 'error', 'status': 404, 'details': 'No card found.'}))
     if 'api.scryfall.com/cards/search' in u:
         return r.fulfill(status=200, content_type='application/json', body=json.dumps({'object': 'list', 'total_cards': 0, 'has_more': False, 'data': []}))
     if 'api.scryfall.com/sets' in u:
@@ -71,13 +75,13 @@ def _route(r):
     return r.abort()
 
 
-def ensure_server():
-    """Start the stand-in launcher on web/ unless something already answers on the port."""
+def ensure_server(root=None):
+    """Start the stand-in launcher on web/ (or on `root`) unless something already answers on the port."""
     try:
         urllib.request.urlopen(BASE + 'api/ping', timeout=1).read(); return None
     except Exception:
         pass
-    proc = subprocess.Popen([sys.executable, str(HERE / 'server.py'), str(WEB), str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen([sys.executable, str(HERE / 'server.py'), str(root or WEB), str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(40):
         try:
             urllib.request.urlopen(BASE + 'api/ping', timeout=1).read(); return proc
@@ -92,10 +96,11 @@ CLICK_POINT = '(()=>{const e=document.querySelector("[data-bench]"); if(!e) retu
 
 
 class Bench:
-    """One browser page on the app. `store` seeds browser storage before the first load (None removes a key)."""
+    """One browser page on the app. `store` seeds browser storage before the first load (None removes a key).
+       `root` serves another folder than web/ (the unpacked zip, for instance)."""
 
-    def __init__(self, p, w=1600, h=900, page='spellbench.html', store=None, scheme='dark', reduced=False, keep_note=False):
-        self.server = ensure_server()
+    def __init__(self, p, w=1600, h=900, page='spellbench.html', store=None, scheme='dark', reduced=False, keep_note=False, root=None):
+        self.server = ensure_server(root)
         kw = {'args': ['--no-sandbox', '--autoplay-policy=no-user-gesture-required']}
         if CHROME:
             kw['executable_path'] = CHROME

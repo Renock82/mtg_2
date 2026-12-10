@@ -5,6 +5,34 @@ Each earlier version stays next to it, untouched, as `spellbench-web-<version>.h
 `versions.json` lists them for the Versions screen in the app (Spellbench menu → Versions).
 Each version is also a branch on GitHub, `release/web-<version>`.
 
+## 1.1.2 · 10 December 2026 · Ready to hand to another player
+
+Made so that Spellbench Web can go to someone else as a zip (`tools/make_zip.py`, see "The zip for new
+players" below).
+
+**A first start is a welcome.** A browser that has never held Spellbench data gets a short welcome
+(what to click first, where pictures come from, where decks are kept) instead of the update note, and
+no backup of nothing. The note steps aside when a match takes the screen.
+
+**No fixed folder.** Backups and Music said `C:\MTG\backups` and `C:\MTG\soundtrack`; they now say
+"the backups folder next to Spellbench". The launcher always served whatever folder it sits in.
+
+**About Spellbench Web** (Spellbench menu, and a link under the decks): version, the unofficial
+fan-content notice, the licence (GNU GPL version 3, no warranty, with links to `LICENSE.txt` and
+`NOTICES.txt`), and the projects Spellbench is built on.
+
+**Polite to Scryfall.** Scryfall's limits are 2 requests a second for searches, lookups by name and
+card collections, and 10 a second for the rest. Spellbench sent everything 110 ms apart. Those three
+kinds now go out 520 ms apart; a set download or a long import takes a second or two longer. If
+Scryfall answers 429 (too many requests), Spellbench says so, waits half a minute and tries once
+more by itself.
+
+**Whose art it is.** A deck tile shows a crop of a card's art, so it now names the artist (Scryfall's
+image guidelines). Cards saved before this version carry no artist; their tiles name the card.
+
+Kept compatible: one new field on saved cards (`artist`), which earlier versions ignore. No new
+browser-storage keys.
+
 ## 1.1.1 · 10 December 2026 · The version number on screen
 
 **The version in use is on screen.** At the top left: next to the Spellbench name in the site bar, and
@@ -67,7 +95,7 @@ Spellbench start with it every time (a notice at start lets you return to the ne
 All versions use the same decks, collection, saved game and settings.
 
 By hand: while the launcher is running, the address `http://localhost:8765/spellbench-web-1.1.0.html`
-opens 1.1.0 directly, and `spellbench-web-1.0.0.html` opens 1.0.0. The files are in `C:\MTG`.
+opens 1.1.0 directly, and the other `spellbench-web-<version>.html` files likewise. They are in `C:\MTG`.
 
 From GitHub: `git checkout release/web-1.1.0 -- web/spellbench.html` brings that version's file back
 (any `release/web-<version>` branch works the same way).
@@ -83,7 +111,30 @@ From GitHub: `git checkout release/web-1.1.0 -- web/spellbench.html` brings that
 5. Run `python3 web/tests/run_all.py`.
 6. Commit to `main`, then `git branch release/web-<version>` and push both. (Tags cannot be pushed
    from a Claude session; branches can.)
-7. Copy `spellbench.html`, the new `spellbench-web-<old>.html` and `versions.json` to `C:\MTG`.
+7. Copy `spellbench.html`, the new `spellbench-web-<old>.html` and `versions.json` to `C:\MTG`
+   (and `LICENSE.txt`, `NOTICES.txt` or a read-me, if they changed).
+8. If the new version should go to other players: `python3 web/tools/make_zip.py`.
+
+## The zip for new players
+
+`python3 web/tools/make_zip.py` writes `dist/Spellbench-Web-<version>.zip` (the `dist` folder is not
+kept in git). It holds one folder, "Spellbench Web": `READ ME FIRST.txt` (from `package/`, with the
+version filled in), the launcher, `spellbench.html`, `LICENSE.txt`, `NOTICES.txt`, a `versions.json`
+that lists only this version, the `forge` card scripts, and the read-mes of `mats`, `packs` and
+`soundtrack`. `--with-earlier` also packs the earlier versions.
+
+What must never be in it, and is refused by file type: card pictures, the picture cache, mats, the
+card back, pack photos, music, backups. They are personal material and stay on the PC. Keys for AI
+opponents live only in the browser and are in no file.
+
+Because the Forge card scripts are under the GNU GPL version 3, a copy that goes to someone else
+goes under that licence as a whole (decided 29 November 2026). The zip carries the licence text, the
+notices, and the app's own source (`spellbench.html` is the source). The MIT notice of the booster
+data is in `NOTICES.txt`. `tests/package.py` checks all of this and then starts the unpacked copy in
+an empty browser.
+
+Not covered: Mac and Linux (the launcher is Windows PowerShell), and a start on real Windows, which
+no test here can do.
 
 Rules that keep going back safe:
 - Never edit an archived `spellbench-web-*.html`.
