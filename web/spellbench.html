@@ -706,6 +706,11 @@ body.resizing iframe,body.resizing img{pointer-events:none}
 .ar-board.imm.compact .ar-tools .btn{padding:5px 7px}
 .ar-tl{display:flex;align-items:center;gap:10px;min-width:0}
 .ar-menu{display:none}
+/* the version in use, at the top left: beside the name in the site bar, under the logo at the table */
+.brand-ver{font:500 11.5px/1 var(--f-mono);letter-spacing:0;color:var(--muted);font-variant-numeric:tabular-nums}
+.brand-ver:empty{display:none}
+.brand-ver.old{color:var(--warn)}
+.ar-ver{display:none}
 
 /* ---------- the match gets the whole screen ---------- */
 body.in-match > .top{display:none}
@@ -716,6 +721,9 @@ body.in-match > .top{display:none}
 .ar-board.imm{--cwb:104px;--cw:var(--cwb);grid-template-rows:auto minmax(0,1fr) auto minmax(0,1fr) auto;overflow:clip}
 .ar-board.imm .ar-menu{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 92%,transparent);color:inherit;cursor:pointer;flex:none;padding:0;box-shadow:0 4px 16px rgb(0 0 0/.28)}
 .ar-board.imm .ar-menu:hover{border-color:var(--accent)}
+.ar-board.imm .ar-menu{position:relative}
+.ar-board.imm .ar-ver{display:block;position:absolute;top:calc(100% + 3px);left:50%;translate:-50% 0;font:500 10.5px/15px var(--f-mono);white-space:nowrap;color:rgb(255 255 255/.88);background:rgb(12 16 22/.72);border:1px solid rgb(255 255 255/.12);border-radius:8px;padding:0 5px}
+.ar-board.imm .ar-ver.old{color:#f0c35c;border-color:rgb(240 195 92/.5)}
 .ar-board.imm .ar-row{padding:8px 16px}
 .ar-board.imm .ar-opp-top{align-items:flex-start}
 .ar-board.imm .ar-field{--cw:calc(var(--cwb)*var(--fit,1));gap:calc(var(--cw)*.07);padding:4px 16px;overflow:visible}
@@ -856,6 +864,16 @@ body.in-match #float:not(.big){animation:fxfloat .13s ease-out .16s backwards}
 .verrow .vt{flex:1;min-width:0}
 .verrow .vt small{display:block;color:var(--muted);font-size:12px}
 .vernew{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.verbefore{display:flex;flex-direction:column;gap:4px}
+.verbefore summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:3px 0;list-style-position:outside}
+.verbefore summary::before{content:'▸';color:var(--muted);font-size:11px;width:10px;flex:none}
+.verbefore details[open]>summary::before{content:'▾'}
+.verbefore summary::-webkit-details-marker{display:none}
+.verbefore summary:hover .muted{color:var(--fg)}
+.verbefore .vernew{margin:4px 0 8px}
+#vernote .vnlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+#vernote .vnlist li{display:flex;gap:9px;align-items:baseline}
+#vernote .vnlist b{font:500 12px var(--f-mono);color:var(--accent);flex:none}
 .fxrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .fxrow input[type=range]{flex:1 1 160px}
 /*FX-END*/
@@ -870,7 +888,7 @@ body.in-match #float:not(.big){animation:fxfloat .13s ease-out .16s backwards}
       <circle cx="15.7" cy="18" r="2.8" fill="var(--mB)"/>
       <circle cx="6.3" cy="18" r="2.8" fill="var(--mR)"/>
       <circle cx="3.4" cy="9" r="2.8" fill="var(--mG)"/>
-    </svg>Spellbench<span class="brand-ed">Web</span><span class="brand-caret" aria-hidden="true">▾</span>
+    </svg>Spellbench<span class="brand-ed">Web</span><span class="brand-ver" id="brandver"></span><span class="brand-caret" aria-hidden="true">▾</span>
   </button>
   <nav aria-label="Screens">
     <a href="#decks" data-r="decks">Decks</a>
@@ -4929,15 +4947,21 @@ function arAnimate(prev){
 }
 /*FX-START*/
 /* ====================================================================================================
-   1.1.0 · the table pass
+   1.1 · the table pass
    Version and what's new · settings · table sound · what happened since the last redraw · impact and
    motion · the match on the whole screen.
    Everything in this block is decoration on top of the game. It reads the game and never changes it,
    and every entry point runs inside fxSafe, so if an effect ever fails the game carries on without it.
    ==================================================================================================== */
-const APP={name:'Spellbench Web',version:'1.1.0',date:'2026-12-10',archived:false};
+/* a copy kept under the name spellbench-web-<version>.html is an earlier version */
+function verIsArchive(){try{return /^spellbench-web-\d/i.test(decodeURIComponent(location.pathname.split('/').pop()||''));}catch(e){return false;}}
+const APP={name:'Spellbench Web',version:'1.1.1',date:'2026-12-10',archived:verIsArchive()};
 /* newest first; shown under Versions in the Spellbench menu */
 const CHANGES=[
+  {v:'1.1.1',date:'2026-12-10',title:'The version number on screen',sum:'The version you are using is shown at the top left.',items:[
+    'The version you are using is shown at the top left: next to the Spellbench name, and under the Spellbench logo at the table. An earlier version shows its number in amber, with the words “earlier version” next to the name.',
+    'After an update, the note and this screen list everything that is new since the version you last used, not only the newest changes.'
+  ]},
   {v:'1.1.0',date:'2026-12-10',title:'The table pass',sum:'The table has sound, impact and the whole screen now.',items:[
     'Sound on the table: draws, lands, spells (each colour has its own), attacks, blocks, hits, deaths, turns, winning and losing. Volume and an off switch are in the Spellbench menu under Sound and effects, and on the speaker button at the table.',
     'Impact and motion: attackers step forward and lunge, hits flash and shake the table, creatures that die break apart, spells fly to their targets, life totals count up and down, and each turn opens with a banner. Motion can be set to Full, Simple or Off.',
@@ -5004,33 +5028,51 @@ function openFxSettings(){
 /* ---------- versions: what's new, earlier versions kept next to Spellbench, and which one opens ---------- */
 function verFileOK(f){return f==='spellbench.html'||/^spellbench-web-[0-9][0-9a-z.\-]*\.html$/i.test(String(f||''));}
 const verDate=s=>{try{return new Date(s+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'});}catch(e){return s||'';}};
+/* 1.10.0 is newer than 1.9.2: compare number by number */
+function verCmp(a,b){const x=String(a||'').split('.'), y=String(b||'').split('.'); for(let i=0;i<Math.max(x.length,y.length);i++){const d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0); if(d) return d<0?-1:1;} return 0;}
+/* what is new for someone who last used version `seen`; 1.0.0 kept no record of itself, so no record counts as 1.0.0 */
+function verSince(seen){
+  const from=/^\d+(\.\d+)*$/.test(seen||'')?seen:'1.0.0';
+  const l=CHANGES.filter(c=>verCmp(c.v,from)>0&&verCmp(c.v,APP.version)<=0);
+  return l.length?l:[CHANGES.find(c=>c.v===APP.version)||CHANGES[0]];
+}
+/* the version in use, next to the name in the site bar (the table draws its own under the logo, see arBoardHTML) */
+function verBadge(){
+  const s=document.getElementById('brandver'); if(!s) return;
+  s.textContent='v'+APP.version+(APP.archived?' · earlier version':'');
+  s.classList.toggle('old',APP.archived);
+  s.title=`Version ${APP.version}, ${verDate(APP.date)}. `+(APP.archived?'This is an earlier version: this menu has Open the newest version.':'What’s new and the earlier versions are under Versions in this menu.');
+}
 async function verList(){
   if(location.protocol==='file:') return null;
   try{const r=await fetch('versions.json',{cache:'no-store'}); if(!r.ok) return null; const j=await r.json(); return j&&Array.isArray(j.versions)?j.versions.filter(v=>v&&v.v&&verFileOK(v.file)):null;}catch(e){return null;}
 }
-async function openVersions(){
+/* `fresh`: versions whose news the player has not seen yet; their lists start opened */
+async function openVersions(fresh){
   const list=await verList(), pin=localStorage.getItem('spellbench.pin')||'';
   const cur=CHANGES.find(c=>c.v===APP.version)||CHANGES[0], others=(list||[]).filter(v=>v.v!==APP.version);
+  const unseen=new Set(Array.isArray(fresh)?fresh:[]), before=CHANGES.filter(c=>verCmp(c.v,APP.version)<0);
   openModal(`<span class="label">Spellbench Web</span><h2>Versions</h2>
     <div class="verrow cur"><span class="vn">${APP.version}</span><span class="vt"><b>${esc(cur.title)}</b><small>${esc(verDate(APP.date))} · the version you’re using${APP.archived?', an earlier one':''}</small></span>${APP.archived?`<button class="btn sm pri" data-vergo="spellbench.html?latest">Open the newest</button>`:''}</div>
     <div><div class="label" style="margin-bottom:6px">New in ${APP.version}</div><ul class="vernew">${cur.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+    ${before.length?`<div class="verbefore">${before.map(c=>`<details${unseen.has(c.v)?' open':''}><summary><span class="label">New in ${esc(c.v)}</span><span class="muted">${esc(c.title)}</span></summary><ul class="vernew">${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>`:''}
     ${others.length?`<div><div class="label" style="margin-bottom:6px">${APP.archived?'Other versions':'Earlier versions'} in your Spellbench folder</div><div class="verlist">${others.map(v=>`<div class="verrow"><span class="vn">${esc(v.v)}</span><span class="vt"><b>${esc(v.title||'')}</b><small>${esc(v.date?verDate(v.date):'')}${v.v===pin?' · opens when Spellbench starts':''}</small></span><button class="btn sm" data-vergo="${v.file==='spellbench.html'?'spellbench.html?latest':esc(v.file)}">Open</button>${APP.archived||v.file==='spellbench.html'?'':(v.v===pin?`<button class="btn sm" data-verpin="">Stop opening it at start</button>`:`<button class="btn sm ghost" data-verpin="${esc(v.v)}" title="Open this version every time Spellbench starts, until you change it back here">Always open</button>`)}</div>`).join('')}</div></div>`
       :`<p class="hint" style="margin:0">${location.protocol==='file:'?'Earlier versions are listed when Spellbench is started with Start Spellbench Web.bat.':'No earlier versions were found next to Spellbench (the file versions.json lists them).'}</p>`}
     <p class="hint" style="margin:0">Going back is safe: every version uses the same decks, collection, saved game and settings, and an earlier version leaves alone what later ones added. Each version is also kept on GitHub (this one as the branch release/web-${APP.version}).</p>
     <div class="foot"><button class="btn pri" data-modal-close>Close</button></div>`,'narrow');
   document.querySelectorAll('[data-vergo]').forEach(b=>b.onclick=()=>{location.href=b.dataset.vergo;});
   document.querySelectorAll('[data-verpin]').forEach(b=>b.onclick=()=>{const v=b.dataset.verpin;
-    if(v) localStorage.setItem('spellbench.pin',v); else localStorage.removeItem('spellbench.pin'); openVersions();
+    if(v) localStorage.setItem('spellbench.pin',v); else localStorage.removeItem('spellbench.pin'); openVersions(fresh);
     toast(v?`Spellbench will open version ${v} when it starts. Change it back under Versions.`:'Spellbench opens the newest version again.');});
 }
 /* once, the first time a new version runs: back up what the last version left, then say what changed */
-function verNote(){
-  const cur=CHANGES[0]; document.getElementById('vernote')?.remove();
+function verNote(seen){
+  const fresh=verSince(seen); document.getElementById('vernote')?.remove();
   const d=document.createElement('div'); d.id='vernote'; d.setAttribute('role','status');
-  d.innerHTML=`<span class="label">Updated</span><h3>Spellbench Web ${APP.version}</h3><span>${esc(cur.sum)}</span><span class="muted" data-vnbk hidden></span>
+  d.innerHTML=`<span class="label">Updated</span><h3>Spellbench Web ${APP.version}</h3>${fresh.length>1?`<ul class="vnlist">${fresh.map(c=>`<li><b>${esc(c.v)}</b><span>${esc(c.sum)}</span></li>`).join('')}</ul>`:`<span>${esc(fresh[0].sum)}</span>`}<span class="muted" data-vnbk hidden></span>
     <div class="row-wrap"><button class="btn sm pri" data-vn="new">What’s new</button><button class="btn sm" data-vn="fx">Sound and effects</button><button class="btn sm ghost" data-vn="x">Close</button></div>`;
   document.body.append(d);
-  d.addEventListener('click',e=>{const b=e.target.closest('[data-vn]'); if(!b) return; e.stopPropagation(); d.remove(); if(b.dataset.vn==='new') openVersions(); else if(b.dataset.vn==='fx') openFxSettings();});
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-vn]'); if(!b) return; e.stopPropagation(); d.remove(); if(b.dataset.vn==='new') openVersions(fresh.map(c=>c.v)); else if(b.dataset.vn==='fx') openFxSettings();});
   setTimeout(()=>d.remove(),60000);
   /* the backup needs the launcher; wait for it to answer */
   let n=0; const t=setInterval(()=>{ if(++n>25){clearInterval(t); return;} if(!S.srv||BK.busy) return; clearInterval(t);
@@ -5049,11 +5091,10 @@ function verPinNotice(v){
     if(k==='go'){go(); return;} if(k==='new'){localStorage.removeItem('spellbench.pin'); toast('Spellbench opens the newest version again.');} d.remove();});
 }
 function verBoot(){
-  const here=decodeURIComponent(location.pathname.split('/').pop()||'');
-  APP.archived=/^spellbench-web-\d/i.test(here);
+  APP.archived=verIsArchive();
   if(APP.archived||location.protocol==='file:') return;
   let seen=null; try{seen=localStorage.getItem('spellbench.ver'); if(seen!==APP.version) localStorage.setItem('spellbench.ver',APP.version);}catch(e){return;}
-  if(seen!==APP.version) verNote();
+  if(seen!==APP.version) verNote(seen);
   const pin=localStorage.getItem('spellbench.pin');
   if(!pin||pin===APP.version||/[?&]latest\b/.test(location.search)) return;
   verList().then(list=>{
@@ -5700,7 +5741,7 @@ function matLabel(){const G=S.game; if(G&&G.mats) return matChoiceLabel(G.mats[v
 function arBoardHTML(me){
   const G=S.game, o=opp(G,me);
   const fs=!!(document.fullscreenElement||document.webkitFullscreenElement), sOn=fxs().snd;
-  return `<div class="ar-row ar-opp-top"><div class="ar-tl"><button class="ar-menu" data-g="tmenu" title="Spellbench Web menu" aria-label="Spellbench Web menu" aria-haspopup="menu">${BRAND_SVG}</button>${arPortrait(o)}</div>${arOppHand(o)}${arPiles(o)}</div>
+  return `<div class="ar-row ar-opp-top"><div class="ar-tl"><button class="ar-menu" data-g="tmenu" title="Spellbench Web ${APP.version}${APP.archived?', an earlier version':''} · menu" aria-label="Spellbench Web ${APP.version} menu" aria-haspopup="menu">${BRAND_SVG}<span class="ar-ver${APP.archived?' old':''}" aria-hidden="true">v${APP.version}</span></button>${arPortrait(o)}</div>${arOppHand(o)}${arPiles(o)}</div>
     ${arField(o,false)}
     ${arMid(me)}
     ${arField(me,true)}
@@ -7019,6 +7060,7 @@ fetch('api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
     im.onload=()=>{document.documentElement.style.setProperty('--cardback',`url("${urls[i]}")`); document.documentElement.classList.add('has-cardback');};
     im.onerror=()=>next(i+1); im.src=urls[i]; })(0);
 })();
+fxSafe(verBadge);
 render();
 fxSafe(verBoot);
 </script>

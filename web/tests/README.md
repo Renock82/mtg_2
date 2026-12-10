@@ -20,7 +20,7 @@ Each test prints one line per check and ends with "all passed" or the number tha
 | File | What it covers |
 |---|---|
 | `sound.py` | Renders every table sound offline and measures it: audible, cannot clip, not too long. Nobody can listen in a test; this checks what can be measured. |
-| `ui.py` | The update note and its backup, the Versions screen, opening and pinning an earlier version and coming back, Sound and effects, the menus, full screen, the site bar stepping aside and returning, small windows. |
+| `ui.py` | The update note and its backup, the Versions screen, the version shown at the top left (site bar and table), opening and pinning an earlier version and coming back, every archived version opening, Sound and effects, the menus, full screen, the site bar stepping aside and returning, small windows. |
 | `effects.py` | Forces every kind of change through the referee's by-hand tools (enter, exile, return to hand, die, tokens, control change, mill, draw, discard, life, poison, cast, counter, tap) and checks each is recognised and plays without raising anything. |
 | `modes.py` | Motion Simple and Off, a system that asks for less motion, sound off, the classic table, the practice dummy, two players on one device. |
 | `play.py` | A whole game against the computer from the human seat, through the real buttons and cards. `play.py some_folder` also saves frames of the main effects. |

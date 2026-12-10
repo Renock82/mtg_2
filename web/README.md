@@ -7,7 +7,8 @@ Personal use only. Card names and rules text belong to Wizards of the Coast; no 
 backs, pack photos or music are included here.
 
 ## What's here
-- `spellbench.html`: the whole app, newest version (1.1.0).
+- `spellbench.html`: the whole app, newest version. Its number is shown at the top left of the app
+  and is the `latest` entry of `versions.json`.
 - `spellbench-web-<version>.html`: every earlier version, unchanged, so you can go back.
   `versions.json` lists them for the Versions screen in the app; `CHANGELOG.md` says what each
   version brought and how a version is released.

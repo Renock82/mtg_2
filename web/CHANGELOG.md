@@ -5,6 +5,20 @@ Each earlier version stays next to it, untouched, as `spellbench-web-<version>.h
 `versions.json` lists them for the Versions screen in the app (Spellbench menu → Versions).
 Each version is also a branch on GitHub, `release/web-<version>`.
 
+## 1.1.1 · 10 December 2026 · The version number on screen
+
+**The version in use is on screen.** At the top left: next to the Spellbench name in the site bar, and
+under the Spellbench logo at the whole-screen table, where the site bar is hidden. A copy opened under
+its archive name shows its number in amber, with the words "earlier version" next to the name.
+
+**The update note looks back as far as it needs to.** The note that appears the first time a version
+runs, and the Versions screen behind its "What's new" button, cover every version since the one last
+used in that browser, not only the newest. Someone who goes from 1.0.0 straight to 1.1.1 still gets
+the introduction to the 1.1.0 table. The Versions screen also lists what each earlier version brought.
+
+Kept compatible: no new browser-storage keys and nothing new in a saved game. The site bar is about
+50 px wider, so it wraps to two rows in windows narrower than about 900 px (it was about 850 px).
+
 ## 1.1.0 · 10 December 2026 · The table pass
 
 **Sound on the table.** Draws, lands, spells (each colour has its own voice), abilities, counterspells,
@@ -52,10 +66,11 @@ In the app: Spellbench menu → Versions → **Open** next to the version, or **
 Spellbench start with it every time (a notice at start lets you return to the newest).
 All versions use the same decks, collection, saved game and settings.
 
-By hand: in `C:\MTG`, the address `http://localhost:8765/spellbench-web-1.0.0.html` opens 1.0.0
-directly while the launcher is running.
+By hand: while the launcher is running, the address `http://localhost:8765/spellbench-web-1.1.0.html`
+opens 1.1.0 directly, and `spellbench-web-1.0.0.html` opens 1.0.0. The files are in `C:\MTG`.
 
-From GitHub: `git checkout release/web-1.0.0 -- web/spellbench.html` brings that version's file back.
+From GitHub: `git checkout release/web-1.1.0 -- web/spellbench.html` brings that version's file back
+(any `release/web-<version>` branch works the same way).
 
 ## Releasing a version (for whoever works on this next)
 
