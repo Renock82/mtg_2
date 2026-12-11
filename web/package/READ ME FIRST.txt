@@ -34,6 +34,11 @@ Scryfall the first time they are shown, so a first game needs the
 internet and the first pictures take a moment. After that the card
 pictures are kept on your computer.
 
+To have a whole set's pictures ready before you need them (also for
+playing without the internet), go to Sealed, choose the set in the
+product list and click "Download the pictures of ...". When a game
+starts, Spellbench fetches the pictures of both decks by itself.
+
 The version number is at the top left. The Spellbench menu (click the
 name) has Sound and effects, Backups, Versions and About.
 

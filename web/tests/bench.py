@@ -52,13 +52,13 @@ def cards():
     return _cards
 
 
-def sf_card(name):
-    """A Scryfall-shaped card object for a card name, or None."""
+def sf_card(name, pr=None):
+    """A Scryfall-shaped card object for a card name (or for one given printing of it), or None."""
     allc, ice = cards()
     c = allc.get(name)
     if not c:
         return None
-    pr = ice.get(name)
+    pr = pr or ice.get(name)
     num = pr['number'] if pr else '0'
     cid = ('ice-' + num) if pr else 'x-' + ''.join(ch for ch in name.lower() if ch.isalnum())
     o = {'object': 'card', 'id': cid, 'name': name, 'mana_cost': c['cost'], 'cmc': c['mv'], 'type_line': c['type'],
@@ -95,6 +95,16 @@ def _route(r):
         q = parse_qs(urlparse(u).query); c = sf_card((q.get('fuzzy') or q.get('exact') or [''])[0])
         return r.fulfill(status=200 if c else 404, content_type='application/json', body=json.dumps(c or {'object': 'error', 'status': 404, 'details': 'No card found.'}))
     if 'api.scryfall.com/cards/search' in u:
+        from urllib.parse import urlparse, parse_qs
+        q = parse_qs(urlparse(u).query)
+        if 'e:ice' in (q.get('q') or [''])[0]:            # the cards of the one set the stand-in knows, 175 to a page
+            prs = sorted(json.load(open(REPO / 'data' / 'printings' / 'ice.json', encoding='utf-8')).values(), key=lambda v: (len(v['number']), v['number']))
+            data = [c for c in (sf_card(v['name'], v) for v in prs) if c]
+            page = int((q.get('page') or ['1'])[0]); part = data[(page - 1) * 175: page * 175]; more = page * 175 < len(data)
+            body = {'object': 'list', 'total_cards': len(data), 'has_more': more, 'data': part}
+            if more:
+                body['next_page'] = f'https://api.scryfall.com/cards/search?q=e%3Aice&unique=prints&page={page + 1}'
+            return r.fulfill(status=200, content_type='application/json', body=json.dumps(body))
         return r.fulfill(status=200, content_type='application/json', body=json.dumps({'object': 'list', 'total_cards': 0, 'has_more': False, 'data': []}))
     if '://cards.scryfall.io/' in u or '://backs.scryfall.io/' in u:
         if not ERA['pics']:

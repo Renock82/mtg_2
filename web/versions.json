@@ -1,7 +1,8 @@
 {
- "latest": "1.1.3",
+ "latest": "1.1.4",
  "versions": [
-  {"v": "1.1.3", "date": "2026-12-10", "file": "spellbench.html", "title": "The Magic card back, and Scryfall's new pictures"},
+  {"v": "1.1.4", "date": "2026-12-10", "file": "spellbench.html", "title": "Pictures ahead of time"},
+  {"v": "1.1.3", "date": "2026-12-10", "file": "spellbench-web-1.1.3.html", "title": "The Magic card back, and Scryfall's new pictures"},
   {"v": "1.1.2", "date": "2026-12-10", "file": "spellbench-web-1.1.2.html", "title": "Ready to hand to another player"},
   {"v": "1.1.1", "date": "2026-12-10", "file": "spellbench-web-1.1.1.html", "title": "The version number on screen"},
   {"v": "1.1.0", "date": "2026-12-10", "file": "spellbench-web-1.1.0.html", "title": "The table pass"},

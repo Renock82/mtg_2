@@ -5,6 +5,33 @@ Each earlier version stays next to it, untouched, as `spellbench-web-<version>.h
 `versions.json` lists them for the Versions screen in the app (Spellbench menu → Versions).
 Each version is also a branch on GitHub, `release/web-<version>`.
 
+## 1.1.4 · 10 December 2026 · Pictures ahead of time
+
+Asked for so that cards are not blank while their picture is on its way, which shows most on a fresh
+install with an empty cache folder.
+
+**A set's pictures in one go.** On the Sealed screen every row of the product list has "Download the
+pictures of <set>". It reads the set's card list (the same request the pack opener makes, so packs of
+that set then open without another one), and asks the launcher to keep the everyday picture of every
+card, one after another, 100 ms apart. The row shows how far it is, has Stop, and carries on later
+where it left off; a picture that is already kept costs nothing. What was fetched is noted in
+`localStorage['spellbench.setdl']` (housekeeping, not in backups: it describes the cache folder of
+this computer).
+
+**A game fetches its decks' pictures.** When a game is on the table (new or resumed), the everyday
+pictures of every card in both decks are asked for in the background, through the launcher, so a
+card is there before it is drawn. Without the launcher the browser fetches them instead.
+
+Scryfall's rules on this, as read on 10 December 2026: its picture hosts have no request limit, and it
+asks applications to keep what they download. The card list of one set is two to four requests, sent
+half a second apart like every search.
+
+Not tested against the real launcher or the real Scryfall: `tests/preload.py` runs against stand-ins.
+The launcher was not changed. It handles one request at a time, so while it fetches a picture other
+requests wait a moment; that is why pictures are asked for one by one with a pause in between.
+
+Kept compatible: one new housekeeping key, nothing new in decks, collections or saved games.
+
 ## 1.1.3 · 10 December 2026 · The Magic card back, and Scryfall's new pictures
 
 **The card back.** The zip for new players has no `cardback.png`: the Magic card back is Wizards of the

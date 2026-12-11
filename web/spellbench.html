@@ -489,6 +489,12 @@ body.resizing iframe,body.resizing img{pointer-events:none}
 .fl select{width:100%}
 .num{width:96px}
 .recipe{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+/* a set's pictures, fetched ahead of time */
+.setdl{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;min-height:28px}
+.setdl.ok{color:var(--ok)}
+.setdl .hint{flex:1;min-width:16ch}
+.setdl .dlbar{flex:1;min-width:120px;max-width:340px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.setdl .dlbar i{display:block;height:100%;background:var(--accent);transition:width .25s}
 .recipe summary{cursor:pointer}
 .recipe summary:hover{color:var(--fg)}
 .recipe b{color:var(--warn);font-weight:600}
@@ -5008,9 +5014,14 @@ function arAnimate(prev){
    ==================================================================================================== */
 /* a copy kept under the name spellbench-web-<version>.html is an earlier version */
 function verIsArchive(){try{return /^spellbench-web-\d/i.test(decodeURIComponent(location.pathname.split('/').pop()||''));}catch(e){return false;}}
-const APP={name:'Spellbench Web',version:'1.1.3',date:'2026-12-10',archived:verIsArchive()};
+const APP={name:'Spellbench Web',version:'1.1.4',date:'2026-12-10',archived:verIsArchive()};
 /* newest first; shown under Versions in the Spellbench menu */
 const CHANGES=[
+  {v:'1.1.4',date:'2026-12-10',title:'Pictures ahead of time',sum:'A set’s pictures can be downloaded in one go, and a game fetches its decks’ pictures before the cards are drawn.',items:[
+    'Sealed: every product in the list has “Download the pictures of …” for its set. The pictures go into the cache folder next to Spellbench, so the cards of that set are never blank, in packs or at the table, also without internet. It shows how far it is, can be stopped, and picks up where it left off.',
+    'When a game starts, the pictures of both decks are fetched in the background, so a card is there before it is drawn.',
+    'Both need Spellbench to be started with Start Spellbench Web.bat, because it is the launcher that keeps the pictures.'
+  ]},
   {v:'1.1.3',date:'2026-12-10',title:'The Magic card back, and Scryfall’s new pictures',sum:'Face-down cards show the Magic card back, and pictures are ready for Scryfall’s change on 1 January 2027.',items:[
     'Face-down cards show the Magic card back. It is downloaded from Scryfall by your own computer, like the card faces. A cardback.png (or .jpg, .webp) of your own next to Spellbench still comes first, and with no internet the drawn back stands in.',
     'After 1 January 2027 Scryfall serves most pictures in a new format, and the old big picture and art crop stop. Spellbench now asks for the new ones first and the old ones second, so the zoom picture and the art on deck tiles keep working. Pictures already kept in the cache folder stay in use.',
@@ -5853,6 +5864,7 @@ function arBoardHTML(me){
 function renderTable(full){
   matchChrome(); if(full) hideFloat();
   if(S.setupOpen||!S.game){renderSetup(); return;}
+  warmGame(S.game);
   const G=S.game, m=$('#main'), me=viewerOf(G), o=opp(G,me);
   if(G.prompt&&G.prompt.t==='target'&&me===G.prompt.p&&!S.tgt) S.tgt={kind:'prompt',src:G.prompt.src,slots:G.prompt.slots,picks:[],name:G.prompt.why};
   if(S.tgt&&S.tgt.kind==='prompt'&&!(G.prompt&&G.prompt.t==='target')) S.tgt=null;
@@ -6308,7 +6320,7 @@ function ensureSets(){
   S.setsBusy=true;
   sf('/sets').then(j=>{
     const today=new Date().toISOString().slice(0,10);
-    for(const x of j.data) S.setInfo[x.code]={printed_size:x.printed_size||null,name:x.name,icon:x.icon_svg_uri||''};
+    for(const x of j.data) S.setInfo[x.code]={printed_size:x.printed_size||null,name:x.name,icon:x.icon_svg_uri||'',count:x.card_count||0};
     S.sets=j.data.filter(x=>!x.digital&&x.released_at&&x.released_at<=today&&(BOOSTER_DATA.boosters[x.code]||(SET_TYPES.includes(x.set_type)&&x.card_count>=40)))
       .map(x=>({code:x.code,name:x.name,date:x.released_at})).sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name));
     if(!S.slist){
@@ -6423,6 +6435,7 @@ function slistRowHTML(r,i){
     <label class="fl"><span class="label">How many</span><input class="in mono num" type="number" min="1" max="9999" value="${r.n}" data-sl="n" data-i="${i}"></label>
     <button class="btn sm ghost" data-sl-rm="${i}" ${S.slist.length<2?'disabled':''}>Remove</button>
     <div class="recipe">${accuracy(r,rs.spec)} ${esc(describeSpec(rs.spec))}</div>
+    ${dlRowHTML(r,i)}
   </div>`;
 }
 function slistTotal(){
@@ -6518,6 +6531,105 @@ async function runOpen(all){
   const fresh=S.sess?S.sess.packs.slice(before):[];
   if(fx){ if(!fresh.length) pfClose(); else if(all) pfHighlights(fresh); else pfReady(fresh[fresh.length-1]); }
   const el=$('#sess'); if(el&&!all) el.scrollIntoView({block:'start',behavior:'smooth'});
+}
+
+/* ---------- pictures ahead of time ----------
+   So that cards are not blank while their picture is on its way:
+   - A set's pictures can be fetched in one go from its row in the product list ("Download the pictures of ...").
+   - When a game starts, the pictures of both decks are fetched in the background, before the cards are drawn.
+   Both go through the launcher, which fetches each picture once and keeps it in the cache folder; a picture that is
+   already there costs nothing. Scryfall's picture host has no request limit, but the pace is kept modest anyway. */
+const DL={run:null,gap:100};
+function dlRec(){try{const r=JSON.parse(localStorage.getItem('spellbench.setdl')||'{}'); return r&&typeof r==='object'?r:{};}catch(e){return {};}}
+function dlNote(code,v){const r=dlRec(); if(v) r[code]=v; else delete r[code]; try{localStorage.setItem('spellbench.setdl',JSON.stringify(r));}catch(e){}}
+/* the everyday picture of a card, both faces: what to ask the launcher to keep */
+function picJobs(c){
+  const out=[];
+  for(const f of (c.back?[0,1]:[0])){const src=f?c.back:c.img; if(src&&CACHE_OK.test(src)) out.push({url:src,path:cardCachePath(c,f,'normal',sfExt(src))});}
+  return out;
+}
+/* ask the launcher to keep one picture; true when it is there afterwards. A short pause follows a real download. */
+async function picKeep(job,gap){
+  const t=performance.now(); let ok=false;
+  try{const r=await fetch('api/cache',{method:'POST',body:JSON.stringify(job)}); ok=r.ok;}catch(e){}
+  if(ok) CQ.seen.add(job.path);
+  if(performance.now()-t>25) await sleep(gap);       /* an answer that quick means the picture was already kept */
+  return ok;
+}
+const dlCodes=r=>{const rs=rowSpec(r); return rs?setsNeeded(rs.spec,r.code):[r.code];};
+const dlNames=codes=>codes.map(c=>(S.setInfo[c]||{}).name||c.toUpperCase()).join(' and ');
+function dlRowHTML(r,i){
+  const codes=dlCodes(r), rec=dlRec(), run=DL.run, mine=run&&run.codes.join()===codes.join(), names=dlNames(codes), busy=run||S.opening;
+  if(mine){
+    const n=run.done+run.fail, pct=run.total?Math.round(100*n/run.total):0;
+    return `<div class="setdl run" data-dlrow="${i}"><span class="spin"></span><span>${run.phase==='list'?`Getting the list of ${esc(names)} cards…`:`Keeping the pictures of ${esc(names)}: ${n.toLocaleString()} of ${run.total.toLocaleString()}`}</span><span class="dlbar"><i style="width:${pct}%"></i></span><button class="btn sm ghost" data-dl-stop>Stop</button></div>`;
+  }
+  if(!S.srv) return `<div class="setdl" data-dlrow="${i}"><span class="hint">Pictures can be fetched ahead of time when Spellbench is started with Start Spellbench Web.bat.</span></div>`;
+  const all=codes.every(c=>rec[c]&&rec[c].done), n=codes.reduce((a,c)=>a+((rec[c]&&rec[c].n)||0),0), miss=codes.reduce((a,c)=>a+((rec[c]&&rec[c].miss)||0),0);
+  if(all&&!miss) return `<div class="setdl ok" data-dlrow="${i}"><span>✓ All ${n.toLocaleString()} pictures of ${esc(names)} are on this computer.</span><button class="btn sm ghost" data-dl="${i}" ${busy?'disabled':''} title="Looks for pictures that are missing and fetches them">Check again</button></div>`;
+  const about=codes.reduce((a,c)=>a+((S.setInfo[c]||{}).count||0),0);
+  const part=codes.some(c=>rec[c]);
+  return `<div class="setdl" data-dlrow="${i}"><button class="btn sm" data-dl="${i}" ${busy?'disabled':''}>${part?'Fetch the rest of the pictures':`Download the pictures of ${esc(names)}`}</button><span class="hint">${part?`${n.toLocaleString()} pictures are on this computer${miss?`; ${miss.toLocaleString()} could not be fetched last time`:''}.`:`${about?`About ${about.toLocaleString()} pictures. `:''}With them on this computer, the cards of this set are never blank, in packs or at the table.`}</span></div>`;
+}
+function dlPaint(){
+  document.querySelectorAll('.setdl[data-dlrow]').forEach(el=>{const i=+el.dataset.dlrow, r=S.slist&&S.slist[i]; if(r) el.outerHTML=dlRowHTML(r,i);});
+}
+async function dlSets(codes){
+  if(DL.run||S.opening||!S.srv) return;
+  const run=DL.run={codes,phase:'list',total:0,done:0,fail:0,stop:false};
+  S.opening='Getting the list of cards…'; if(route()==='sealed') renderSealed();    /* packs wait while the list is read */
+  const per={}; let err='';
+  try{
+    for(const code of codes){
+      per[code]=[]; const seen=new Set();
+      for(const raw of await loadRawSet(code)) for(const j of picJobs(slim(raw))) if(!seen.has(j.path)){seen.add(j.path); per[code].push(j);}
+    }
+  }catch(e){err=e.message;}
+  S.opening=null; setOpenStat();
+  if(!err){
+    run.total=codes.reduce((a,c)=>a+per[c].length,0); run.phase='pics';
+    if(route()==='sealed') renderSealed();
+    for(const code of codes){
+      let done=0, miss=0;
+      for(const j of per[code]){
+        if(run.stop) break;
+        if(await picKeep(j,DL.gap)){done++; run.done++;} else {miss++; run.fail++;}
+        if((run.done+run.fail)%4===0) dlPaint();
+        if(run.fail>=12&&!run.done){err='The pictures could not be fetched. Check the internet connection.'; run.stop=true;}
+      }
+      const whole=done+miss===per[code].length;
+      dlNote(code,{n:done,miss,done:whole&&!run.stop,at:new Date().toLocaleDateString('en-CA')});
+      if(run.stop) break;
+    }
+  }
+  DL.run=null;
+  if(route()==='sealed') renderSealed();
+  toast(err||(run.stop?`Stopped. ${run.done.toLocaleString()} pictures of ${dlNames(codes)} are on this computer.`
+    :run.fail?`${run.done.toLocaleString()} pictures of ${dlNames(codes)} are on this computer; ${run.fail.toLocaleString()} could not be fetched.`
+    :`All ${run.done.toLocaleString()} pictures of ${dlNames(codes)} are on this computer.`));
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-dl],[data-dl-stop]'); if(!t) return;
+  if(t.dataset.dlStop!=null){ if(DL.run) DL.run.stop=true; return; }
+  const r=S.slist&&S.slist[+t.dataset.dl]; if(r) dlSets(dlCodes(r));
+});
+/* the pictures of the decks in a game, fetched in the background as soon as the game is on the table */
+const WARM={ids:new Set(),q:[],busy:false};
+function warmGame(G){
+  if(!G||!G.db||location.protocol==='file:') return;
+  for(const c of Object.values(G.db)){ if(!c||!c.img||WARM.ids.has(c.id)) continue; WARM.ids.add(c.id); WARM.q.push(c); }
+  if(WARM.busy||!WARM.q.length) return;
+  WARM.busy=true;
+  (async()=>{
+    while(WARM.q.length){
+      const c=WARM.q.shift();
+      try{
+        if(S.srv){ for(const j of picJobs(c)) if(!CQ.seen.has(j.path)) await picKeep(j,60); }
+        else { preloadCard(c); await sleep(80); }           /* no launcher: let the browser fetch and remember it */
+      }catch(e){}
+    }
+    WARM.busy=false;
+  })();
 }
 
 /* ---------- pack opening show ----------
