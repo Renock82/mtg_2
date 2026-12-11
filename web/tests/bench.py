@@ -8,7 +8,7 @@ Cards without a cached picture show as text, which is all the tests need.
     pip install playwright && playwright install chromium      # once
     SB_CHROME=/usr/bin/google-chrome python3 play.py           # or use an installed Chrome
 """
-import json, os, subprocess, sys, time, urllib.request
+import json, os, re, struct, subprocess, sys, time, urllib.request, zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright  # noqa: F401  (re-exported for the tests)
 
@@ -20,6 +20,27 @@ BASE = f'http://127.0.0.1:{PORT}/'
 CHROME = os.environ.get('SB_CHROME') or None
 
 _cards = None
+
+# How the stand-in for Scryfall behaves. Tests that care about pictures change these before opening a page.
+#   keys: which picture names a card object carries. 'old' = normal, art_crop (all of 2026 and before);
+#         'both' = old and new names side by side (what the API serves in late 2026); 'new' = only the names of 2027.
+#   pics: what the picture host answers. None = nothing (requests are dropped; cards show as text, the default);
+#         '2026' = every version; '2027' = the JPEGs small, large, art_crop and border_crop are gone, the normal JPEG
+#         and all WebP versions are there; '2027-strict' = the normal JPEG under its old address is gone as well;
+#         'old-only' = only the JPEGs of 2026 exist and no WebP (as if the new addresses were not what we expect).
+#   back: whether the card back host answers (only when pics is set).
+ERA = {'keys': 'old', 'pics': None, 'back': True}
+PIC_SEEN = []          # every picture address asked for, with the answer: (url, status)
+
+
+def _png(w=63, h=88, rgb=(92, 64, 38)):
+    """A small plain picture, made here: the bench holds no card art."""
+    row = b'\x00' + bytes(rgb) * w
+    chunk = lambda tag, data: struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(row * h, 9)) + chunk(b'IEND', b'')
+
+
+PNG = _png()
 
 
 def cards():
@@ -44,8 +65,14 @@ def sf_card(name):
          'oracle_text': c['text'], 'colors': c['colors'], 'color_identity': list(c['ci']), 'set': 'ice' if pr else 'x',
          'collector_number': num, 'rarity': pr['rarity'] if pr else 'common', 'artist': (pr or {}).get('artist', ''),
          'legalities': {'vintage': 'legal', 'legacy': 'legal', 'commander': 'legal'},
-         'image_uris': {'normal': f'https://cards.scryfall.io/normal/front/0/0/{cid}.jpg',
-                        'art_crop': f'https://cards.scryfall.io/art_crop/front/0/0/{cid}.jpg'}}
+         'image_uris': {}}
+    pic = lambda ver, ext: f'https://cards.scryfall.io/{ver}/front/0/0/{cid}.{ext}?1700000000'
+    if ERA['keys'] in ('old', 'both'):
+        o['image_uris'].update({'small': pic('small', 'jpg'), 'normal': pic('normal', 'jpg'), 'large': pic('large', 'jpg'),
+                                'png': pic('png', 'png'), 'art_crop': pic('art_crop', 'jpg'), 'border_crop': pic('border_crop', 'jpg')})
+    if ERA['keys'] in ('new', 'both'):
+        o['image_uris'].update({'png': pic('png', 'png'), 'jpeg': pic('normal', 'jpg'), 'thumb': pic('thumb', 'webp'), 'grid': pic('grid', 'webp'),
+                                'display': pic('display', 'webp'), 'crop': pic('crop', 'webp'), 'art': pic('art', 'webp')})
     if c.get('power') not in ('', None):
         o['power'] = c['power']; o['toughness'] = c['toughness']
     return o
@@ -69,6 +96,26 @@ def _route(r):
         return r.fulfill(status=200 if c else 404, content_type='application/json', body=json.dumps(c or {'object': 'error', 'status': 404, 'details': 'No card found.'}))
     if 'api.scryfall.com/cards/search' in u:
         return r.fulfill(status=200, content_type='application/json', body=json.dumps({'object': 'list', 'total_cards': 0, 'has_more': False, 'data': []}))
+    if '://cards.scryfall.io/' in u or '://backs.scryfall.io/' in u:
+        if not ERA['pics']:
+            return r.abort()
+        m = re.match(r'https://(cards|backs)\.scryfall\.io/([a-z_]+)/.*\.(jpg|webp|png)(\?|$)', u)
+        ok = bool(m)
+        if m and m.group(1) == 'backs':
+            ok = bool(ERA['back'])
+        elif m:
+            ver, ext = m.group(2), m.group(3)
+            known = {'small': 'jpg', 'normal': 'jpg', 'large': 'jpg', 'art_crop': 'jpg', 'border_crop': 'jpg', 'png': 'png',
+                     'thumb': 'webp', 'grid': 'webp', 'display': 'webp', 'crop': 'webp', 'art': 'webp'}
+            ok = known.get(ver) == ext
+            if ERA['pics'].startswith('2027') and ver in ('small', 'large', 'art_crop', 'border_crop'):
+                ok = False
+            if ERA['pics'] == '2027-strict' and ver == 'normal':
+                ok = False
+            if ERA['pics'] == 'old-only' and ext == 'webp':
+                ok = False
+        PIC_SEEN.append((u, 200 if ok else 404))
+        return r.fulfill(status=200, content_type='image/png', body=PNG) if ok else r.fulfill(status=404, content_type='text/plain', body='gone')
     if 'api.scryfall.com/sets' in u:
         return r.fulfill(status=200, content_type='application/json', body=json.dumps({'data': [
             {'code': 'ice', 'name': 'Ice Age', 'set_type': 'expansion', 'digital': False, 'card_count': 383, 'released_at': '1995-06-03', 'printed_size': 383}]}))

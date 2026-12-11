@@ -6,6 +6,9 @@ ROOT = sys.argv[1]
 PORT = int(sys.argv[2])
 
 
+CACHE_ASKED = []        # what the page asked the launcher to keep: {"url":..., "path":...}
+
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=ROOT, **k)
@@ -32,12 +35,18 @@ class H(SimpleHTTPRequestHandler):
             return self._json(sorted(f for f in os.listdir(d) if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp'))) if os.path.isdir(d) else [])
         if p in ('/packs/index.json', '/soundtrack/index.json', '/api/backups'):
             return self._json([])
+        if p == '/api/_bench/cache':          # for the tests only: the real launcher has no such address
+            return self._json(CACHE_ASKED)
         return super().do_GET()
 
     def do_POST(self):
         n = int(self.headers.get('Content-Length') or 0)
-        if n:
-            self.rfile.read(n)
+        body = self.rfile.read(n) if n else b''
+        if self.path.split('?')[0] == '/api/cache':
+            try:
+                CACHE_ASKED.append(json.loads(body))
+            except ValueError:
+                pass
         return self._json({'ok': True, 'name': 'stand-in'})
 
 

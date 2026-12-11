@@ -2,7 +2,7 @@
    new player gets it: unpacked into an empty folder, opened in a browser that has never seen Spellbench."""
 import importlib.util, json, re, shutil, sys, tempfile, urllib.request, zipfile
 from pathlib import Path
-from bench import Bench, Checks, WEB, BASE, sync_playwright
+from bench import Bench, Checks, WEB, BASE, ERA, sync_playwright
 
 spec = importlib.util.spec_from_file_location('make_zip', WEB / 'tools' / 'make_zip.py')
 mz = importlib.util.module_from_spec(spec); spec.loader.exec_module(mz)
@@ -48,6 +48,7 @@ try:
 
     z.extractall(tmp / 'unpacked')
     root = tmp / 'unpacked' / 'Spellbench Web'
+    ERA.update(keys='both', pics='2026', back=True)                  # Scryfall as it answers in late 2026, stood in for
     with sync_playwright() as p:
         B = Bench(p, root=root, store={'spellbench.immTip': None}, keep_note=True); pg = B.pg; pg.wait_for_timeout(1200)
         try:
@@ -59,6 +60,7 @@ try:
         note = B.ev('(()=>{const n=document.getElementById("vernote"); return n?{cls:n.className,text:n.innerText}:null;})()')
         C.ok('a first start is greeted with a welcome, not an update note', B.ev('FIRST_START') is True and bool(note) and note['cls'] == 'welcome' and 'WELCOME' in note['text'].upper() and 'UPDATED' not in note['text'].upper() and 'backed up first' not in note['text'], note)
         C.ok('the version is at the top left', B.ev('document.getElementById("brandver").textContent') == 'v' + ver and B.ev('APP.archived') is False)
+        C.ok('the zip brings no card back, and the Magic card back arrives from Scryfall', not [n for n in rel if 'cardback' in n.lower()] and B.ev('document.documentElement.dataset.cardback') == 'scryfall')
         pg.click('[data-vn="about"]'); pg.wait_for_timeout(400)
         about = B.ev('document.getElementById("sheet").innerText')
         C.ok('About gives the licence, no warranty, the fan-content notice and the sources', all(x in about for x in ['GNU General Public License, version 3', 'no warranty', 'unofficial Fan Content', 'Forge', 'Scryfall', 'mtg.wtf', ver]), about[:200])

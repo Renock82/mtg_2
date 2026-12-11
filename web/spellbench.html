@@ -68,7 +68,7 @@ kbd{font:500 11px var(--f-mono);padding:1px 5px;border:1px solid var(--line);bor
 .row-wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 
-/* your own card back: cardback.png next to spellbench.html */
+/* a card back that is a picture: your own cardback.png next to spellbench.html, or the Magic card back from Scryfall */
 html.has-cardback .back{background:var(--cardback) center/100% 100% no-repeat;border:0}
 .mus-btn{margin-left:auto}
 .bk-btn{margin-left:6px}
@@ -950,7 +950,9 @@ function slim(c){
     pt,loy:c.loyalty||f0.loyalty||'',
     colors:c.colors||f0.colors||[],ci:c.color_identity||[],
     set:c.set||'',num:c.collector_number||'',rarity:c.rarity||'',
-    img:img.normal||'',art:img.art_crop||'',back:back?back.normal:'',legal,
+    /* Scryfall's picture addresses. The everyday picture is the JPEG, under its old name or its new one ("jpeg"),
+       else the WebP ("grid"). The art crop is taken under its new name ("art") first: "art_crop" ends with 2026. */
+    img:img.normal||img.jpeg||img.grid||'',art:img.art||img.art_crop||'',back:back?(back.normal||back.jpeg||back.grid||''):'',legal,
     artist:c.artist||f0.artist||''
   };
 }
@@ -3399,14 +3401,26 @@ function stripeOf(c){const cs=c.colors||[];return cs.length>1?'var(--mM)':cs.len
 const CACHE_OK=/^https:\/\/(cards|svgs)\.scryfall\.io\//;
 const fsName=x=>String(x||'').replace(/[<>:"\/\\|?*\x00-\x1f]/g,'').replace(/\s+/g,' ').trim().slice(0,90).replace(/[. ]+$/,'')||'card';
 const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
-function cardCachePath(c,f,size){
+function cardCachePath(c,f,size,ext){
   const nm=(c.name.split(' // ')[f?1:0]||c.name);
-  return `cache/${fsName(String(c.set||'misc').toLowerCase())}/${size}/${fsName(c.num||'0')} ${fsName(nm)}${f&&!c.name.includes(' // ')?' (back)':''}.jpg`;
+  return `cache/${fsName(String(c.set||'misc').toLowerCase())}/${size}/${fsName(c.num||'0')} ${fsName(nm)}${f&&!c.name.includes(' // ')?' (back)':''}.${ext||'jpg'}`;
 }
-/* src + fallback chain for an <img>: steps are [url, cachePathToSaveTo] */
+/* Scryfall's picture versions. Through 2026 every version is a JPEG. From 1 January 2027 only the "normal" JPEG stays;
+   the others are WebP under new names: large became display, art_crop became art, and normal also exists as grid.
+   A card's versions share one path, so one address gives the others. Each picture is asked for under its new name
+   first and its old one second, and whichever arrives is shown and kept. */
+const SF_PIC=/^https:\/\/cards\.scryfall\.io\//;
+const sfVer=(u,ver,ext)=>String(u||'').replace(/^(https:\/\/cards\.scryfall\.io\/)[a-z_]+\//,'$1'+ver+'/').replace(/\.(?:jpe?g|webp|png)(\?|$)/,'.'+ext+'$1');
+const sfExt=u=>/\.webp(\?|$)/.test(u||'')?'webp':'jpg';
+/* src + fallback chain for an <img>: steps are [url, cachePathToSaveTo], tried as the kept copy first, then the address.
+   A third entry narrows a step: 'local' only looks for the kept copy, 'remote' only asks the address. */
 function imgAttrs(steps){
   const list=[];
-  for(const [url,path] of steps){ if(!url) continue; if(S.srv&&path) list.push([encPath(path),'']); list.push([url,S.srv&&path&&CACHE_OK.test(url)?path:'']); }
+  for(const [url,path,only] of steps){
+    if(!url&&only!=='local') continue;
+    if(S.srv&&path&&only!=='remote') list.push([encPath(path),'']);
+    if(url&&only!=='local') list.push([url,S.srv&&path&&CACHE_OK.test(url)?path:'']);
+  }
   if(!list.length) return null;
   const [first,...rest]=list;
   return `src="${esc(first[0])}" data-alt="${esc(rest.map(([u,p])=>p?u+'>'+p:u).join('|'))}" onerror="imgErr(this)"${first[1]?` data-save="${esc(first[1])}" onload="imgOk(this)"`:''}`;
@@ -3430,8 +3444,25 @@ function cacheSave(url,path){
 }
 function cardImgSteps(c,f,size){
   const src=f&&c.back?c.back:c.img; if(!src) return [];
-  if(size==='large') return [[bigImg(src),cardCachePath(c,f,'large')],[src,cardCachePath(c,f,'normal')]];
-  return [[src,cardCachePath(c,f,'normal')]];
+  const sf=SF_PIC.test(src), ex=sfExt(src);
+  /* the everyday picture: the kept copy, the address the card was saved with, and the WebP if that address is ever gone */
+  const normal=[[src,cardCachePath(c,f,'normal',ex)]];
+  if(sf&&ex==='jpg') normal.push([sfVer(src,'grid','webp'),cardCachePath(c,f,'normal','webp')]);
+  if(size!=='large') return normal;
+  if(!sf) return [[bigImg(src),cardCachePath(c,f,'large')],...normal];
+  /* the big picture: a kept copy of either kind, then "display" (WebP), then "large" (JPEG, until the end of 2026) */
+  return [[null,cardCachePath(c,f,'large','webp'),'local'],[null,cardCachePath(c,f,'large','jpg'),'local'],
+    [sfVer(src,'display','webp'),cardCachePath(c,f,'large','webp'),'remote'],[sfVer(src,'large','jpg'),cardCachePath(c,f,'large','jpg'),'remote'],
+    ...normal];
+}
+/* the art crop on a deck tile: a kept copy of either kind, then "art" (WebP), then "art_crop" (JPEG, until the end of 2026) */
+function artSteps(c){
+  const a=c.art; if(!a) return [];
+  if(!SF_PIC.test(a)) return [[a,cardCachePath(c,0,'art')]];
+  const old=sfExt(a)==='jpg';
+  const steps=[[null,cardCachePath(c,0,'art','webp'),'local'],[null,cardCachePath(c,0,'art','jpg'),'local'],[old?sfVer(a,'art','webp'):a,cardCachePath(c,0,'art','webp'),'remote']];
+  if(old) steps.push([a,cardCachePath(c,0,'art','jpg'),'remote']);
+  return steps;
 }
 function face(c,f=0,eager=false){
   const at=imgAttrs(cardImgSteps(c,f,'normal'));
@@ -3582,7 +3613,7 @@ function colorDots(d){
 }
 function deckArt(d){
   const pick=d.commander[0]||[...d.main].filter(e=>primaryType(e.c)!=='Land').sort((a,b)=>b.c.cmc-a.c.cmc||b.n-a.n)[0]||d.main[0]||d.side[0];
-  const at=pick&&pick.c.art?imgAttrs([[pick.c.art,cardCachePath(pick.c,0,'art')]]):null;
+  const at=pick&&pick.c.art?imgAttrs(artSteps(pick.c)):null;
   if(!at) return '<div class="back"></div>';
   /* the picture is a crop, so say whose it is (Scryfall's image guidelines); cards saved before 1.1.2 carry no artist */
   const c=pick.c;
@@ -4977,9 +5008,14 @@ function arAnimate(prev){
    ==================================================================================================== */
 /* a copy kept under the name spellbench-web-<version>.html is an earlier version */
 function verIsArchive(){try{return /^spellbench-web-\d/i.test(decodeURIComponent(location.pathname.split('/').pop()||''));}catch(e){return false;}}
-const APP={name:'Spellbench Web',version:'1.1.2',date:'2026-12-10',archived:verIsArchive()};
+const APP={name:'Spellbench Web',version:'1.1.3',date:'2026-12-10',archived:verIsArchive()};
 /* newest first; shown under Versions in the Spellbench menu */
 const CHANGES=[
+  {v:'1.1.3',date:'2026-12-10',title:'The Magic card back, and Scryfall’s new pictures',sum:'Face-down cards show the Magic card back, and pictures are ready for Scryfall’s change on 1 January 2027.',items:[
+    'Face-down cards show the Magic card back. It is downloaded from Scryfall by your own computer, like the card faces. A cardback.png (or .jpg, .webp) of your own next to Spellbench still comes first, and with no internet the drawn back stands in.',
+    'After 1 January 2027 Scryfall serves most pictures in a new format, and the old big picture and art crop stop. Spellbench now asks for the new ones first and the old ones second, so the zoom picture and the art on deck tiles keep working. Pictures already kept in the cache folder stay in use.',
+    'Cards added from now on take their pictures from whichever names Scryfall offers, old or new.'
+  ]},
   {v:'1.1.2',date:'2026-12-10',title:'Ready to hand to another player',sum:'Spellbench can be unpacked and started on any Windows computer.',items:[
     'A first start on a computer gets a short welcome instead of an update note.',
     'Backups and Music describe their folders as next to Spellbench, wherever it was unpacked.',
@@ -5065,7 +5101,7 @@ function openAbout(){
     <div><div class="label" style="margin-bottom:6px">Built on</div><ul class="vernew">
       <li><b>Forge</b>: the card scripts that tell the referee what each card does (GPL-3, ${a('https://github.com/Card-Forge/forge','github.com/Card-Forge/forge')}). They are in the forge folder.</li>
       <li><b>mtg.wtf</b>: the booster and print-sheet data behind the pack openings, by Tomasz Wegrzanowski (MIT licence).</li>
-      <li><b>Scryfall</b>: card data and pictures, downloaded by your own computer as you need them. Scryfall is not involved in Spellbench and does not endorse it.</li>
+      <li><b>Scryfall</b>: card data, card pictures and the card back, downloaded by your own computer as you need them. Scryfall is not involved in Spellbench and does not endorse it.</li>
       <li>The typefaces IBM Plex and Marcellus SC, from Google Fonts (SIL Open Font License).</li>
     </ul></div>
     <div class="foot"><button class="btn" data-about-ver>Versions…</button><button class="btn pri" data-modal-close>Close</button></div>`,'narrow about');
@@ -7113,12 +7149,15 @@ fetch('api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){const data=bkData(); if(bkSig(data)!==BK.sig){const body=bkSnapshot(data); if(body.length<60000&&navigator.sendBeacon('api/backup?kind=auto',body)){BK.sig=bkSig(data); localStorage.setItem('spellbench.bkSig',BK.sig);}}}});
 });
 
-/* use cardback.png (or .jpg/.webp) from the Spellbench folder for face-down cards, if it's there */
+/* The back of face-down cards. A cardback.png (or .jpg/.webp) of your own in the Spellbench folder comes first.
+   Without one, the Magic card back as Scryfall serves it, downloaded by this computer like the card faces (it is not
+   part of Spellbench). If neither arrives, the back drawn in the stylesheet stays. */
+const SF_CARDBACK='https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg';
 (function(){
   if(location.protocol==='file:') return;
-  const urls=['cardback.png','cardback.jpg','cardback.webp'];
+  const urls=['cardback.png','cardback.jpg','cardback.webp',SF_CARDBACK];
   (function next(i){ if(i>=urls.length) return; const im=new Image();
-    im.onload=()=>{document.documentElement.style.setProperty('--cardback',`url("${urls[i]}")`); document.documentElement.classList.add('has-cardback');};
+    im.onload=()=>{const h=document.documentElement; h.style.setProperty('--cardback',`url("${urls[i]}")`); h.classList.add('has-cardback'); h.dataset.cardback=urls[i]===SF_CARDBACK?'scryfall':'own';};
     im.onerror=()=>next(i+1); im.src=urls[i]; })(0);
 })();
 fxSafe(verBadge);

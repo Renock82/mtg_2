@@ -54,12 +54,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-Card data and card pictures
----------------------------
+Card data, card pictures and the card back
+------------------------------------------
 Not included. Spellbench downloads them to your computer from Scryfall,
 https://scryfall.com, as you need them. Scryfall is not involved in
-Spellbench and does not endorse it. Card pictures are copyright Wizards of
-the Coast and their artists.
+Spellbench and does not endorse it. Card pictures and the card back are
+copyright Wizards of the Coast and their artists.
 
 
 Typefaces

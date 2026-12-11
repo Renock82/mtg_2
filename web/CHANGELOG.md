@@ -5,6 +5,37 @@ Each earlier version stays next to it, untouched, as `spellbench-web-<version>.h
 `versions.json` lists them for the Versions screen in the app (Spellbench menu → Versions).
 Each version is also a branch on GitHub, `release/web-<version>`.
 
+## 1.1.3 · 10 December 2026 · The Magic card back, and Scryfall's new pictures
+
+**The card back.** The zip for new players has no `cardback.png`: the Magic card back is Wizards of the
+Coast's artwork and stays out of everything that is handed on, like the card pictures. So that a new
+player still sees it, Spellbench now loads it from Scryfall when no card back of the player's own is
+next to it (`https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg`, the
+`card_back_id` every ordinary card carries). The order is: `cardback.png`, `.jpg` or `.webp` in the
+Spellbench folder, then Scryfall's, then the back drawn in the stylesheet. The launcher does not keep
+a copy (it only keeps files from the card and symbol hosts, and was not changed); the browser does.
+
+**Scryfall's pictures change on 1 January 2027.** Scryfall announced that most JPEG versions stop
+then (`small`, `large`, `art_crop`, `border_crop`); only the `normal` JPEG stays, and WebP versions
+under new names take over (`display` for `large`, `art` for `art_crop`, `grid` for `normal`).
+Spellbench used `large` for the zoom and `art_crop` for deck tiles. From this version:
+- The zoom asks for `display` (WebP) first, then `large`, then the everyday picture.
+- Deck tiles ask for `art` (WebP) first, then `art_crop`.
+- The everyday picture is still the `normal` JPEG; if that address ever fails, `grid` (WebP) is tried.
+- A card's saved address gives the others (same path, other version name), so decks and collections
+  saved earlier need no update. Cards fetched from now on read `normal`, `jpeg` or `grid` for the
+  picture and `art` or `art_crop` for the crop, whichever Scryfall offers.
+- Kept copies: WebP files are kept as `.webp` beside the existing `.jpg` files in `cache/`, and a kept
+  copy of either kind is used before anything is downloaded.
+
+What this rests on: Scryfall's own announcement could not be opened from here; the names and the date
+come from its search summary and from three projects that have already switched. The new addresses
+of `display` and `art` are derived from the pattern of the others. If one is wrong, the old address
+is still tried, so until the end of 2026 nothing is lost either way; it should be checked against the
+real service before then. `tests/pictures.py` runs all of this against a stand-in.
+
+Kept compatible: no new storage keys, no new fields on saved cards.
+
 ## 1.1.2 · 10 December 2026 · Ready to hand to another player
 
 Made so that Spellbench Web can go to someone else as a zip (`tools/make_zip.py`, see "The zip for new
@@ -124,7 +155,8 @@ that lists only this version, the `forge` card scripts, and the read-mes of `mat
 `soundtrack`. `--with-earlier` also packs the earlier versions.
 
 What must never be in it, and is refused by file type: card pictures, the picture cache, mats, the
-card back, pack photos, music, backups. They are personal material and stay on the PC. Keys for AI
+card back, pack photos, music, backups. (Asked on 10 December why `cardback.png` was missing: it is
+Wizards' artwork, so the app fetches the card back from Scryfall instead, see 1.1.3.) They are personal material and stay on the PC. Keys for AI
 opponents live only in the browser and are in no file.
 
 Because the Forge card scripts are under the GNU GPL version 3, a copy that goes to someone else

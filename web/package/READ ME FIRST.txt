@@ -29,9 +29,10 @@ the address localhost, which always means this computer.
 A first game
 ------------
 The Decks screen shows a few example decks. Pick one and choose
-"Play vs computer". Card pictures are downloaded from Scryfall the first
-time each card is shown, so a first game needs the internet and the first
-pictures take a moment. After that they are kept on your computer.
+"Play vs computer". Card pictures and the card back are downloaded from
+Scryfall the first time they are shown, so a first game needs the
+internet and the first pictures take a moment. After that the card
+pictures are kept on your computer.
 
 The version number is at the top left. The Spellbench menu (click the
 name) has Sound and effects, Backups, Versions and About.
@@ -54,8 +55,9 @@ Making it yours (all optional)
 - mats\         table mats: any .jpg, .png or .webp picture
 - soundtrack\   background music: mp3, m4a, ogg, wav, flac ...
 - packs\        photos of booster packs for the pack-opening show
-- cardback.png  a picture for the back of the cards, placed next to
-                spellbench.html
+- cardback.png  your own picture for the back of the cards, placed next
+                to spellbench.html. Without one, Spellbench shows the
+                Magic card back, which it downloads from Scryfall.
 The three folders each hold a short README. Use pictures and music that
 you have the right to use.
 
